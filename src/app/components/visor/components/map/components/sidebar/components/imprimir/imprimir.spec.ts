@@ -102,6 +102,8 @@ describe('Imprimir', () => {
       210,
       297,
     );
-    expect(pdfMock.document.save).toHaveBeenCalledWith('plano-cartografico-A4.pdf');
+    expect(pdfMock.document.save).toHaveBeenCalledWith(
+      expect.stringMatching(/^plano-cartografico-A4-\d{8}-\d{6}-\d{3}\.pdf$/),
+    );
   });
 });

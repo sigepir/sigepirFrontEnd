@@ -7,6 +7,7 @@ import { getPointResolution } from 'ol/proj';
 import type { EventsKey } from 'ol/events';
 import type Projection from 'ol/proj/Projection';
 import type { Units } from 'ol/proj/Units';
+import { transform } from 'ol/proj';
 import { MapService } from '../../../../../../../../services/map.service';
 
 type SheetOrientation = 'portrait' | 'landscape';
@@ -33,6 +34,8 @@ interface CapturedMap {
   scaleDenominator: number;
   projection: string;
   unit: Units;
+  center: number[];
+  resolution: number;
 }
 
 const EXPORT_DPI = 300;
@@ -219,10 +222,12 @@ export class Imprimir {
     const heightMm = orientation === 'landscape' ? A4_WIDTH_MM : A4_HEIGHT_MM;
     this.exportingPdf.set(true);
     try {
+      await document.fonts?.ready;
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       const { jsPDF } = await import('jspdf');
       const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4', compress: true });
       pdf.addImage(this.previewCanvas.nativeElement, 'PNG', 0, 0, widthMm, heightMm);
-      pdf.save(`${this.fileName()}-A4.pdf`);
+      pdf.save(`${this.fileName()}-A4-${this.timestampForFileName()}.pdf`);
     } catch (error) {
       console.error('No se pudo exportar la lámina a PDF.', error);
       const detail = error instanceof Error ? ` ${error.message}` : '';
@@ -359,6 +364,8 @@ export class Imprimir {
         scaleDenominator: this.scaleFromResolution(projection, actualResolution, center),
         projection: projection.getCode(),
         unit: projection.getUnits(),
+        center: [...center],
+        resolution: actualResolution,
       };
     } finally {
       target.style.cssText = targetStyle;
@@ -383,6 +390,7 @@ export class Imprimir {
         resolve();
       });
       map.updateSize();
+      map.renderSync();
     });
   }
 
@@ -401,7 +409,10 @@ export class Imprimir {
       const transformText = layerCanvas.style.transform || getComputedStyle(layerCanvas).transform;
       const transform = this.canvasTransform(transformText);
       const layerElement = layerCanvas.closest<HTMLElement>('.ol-layer');
-      const opacity = layerElement ? Number.parseFloat(getComputedStyle(layerElement).opacity) : 1;
+      const layerStyle = layerElement ? getComputedStyle(layerElement) : null;
+      if (layerStyle?.display === 'none' || layerStyle?.visibility === 'hidden') continue;
+      const opacity = layerStyle ? Number.parseFloat(layerStyle.opacity) : 1;
+      if (opacity <= 0) continue;
 
       context.globalAlpha = Number.isFinite(opacity) ? opacity : 1;
       context.setTransform(...transform);
@@ -441,6 +452,7 @@ export class Imprimir {
     const mapHeight = spec.mapHeightPx;
 
     context.drawImage(capturedMap.canvas, frameX, frameY);
+    this.drawCoordinateGrid(context, spec, capturedMap, frameX, frameY);
     context.strokeStyle = '#111827';
     context.lineWidth = this.mmToPx(0.25);
     context.strokeRect(frameX, frameY, spec.mapWidthPx, mapHeight);
@@ -464,6 +476,136 @@ export class Imprimir {
     });
 
     return sheet;
+  }
+
+  private drawCoordinateGrid(
+    context: CanvasRenderingContext2D,
+    spec: SheetSpec,
+    capturedMap: CapturedMap,
+    frameX: number,
+    frameY: number,
+  ): void {
+    const mapWidth = spec.mapWidthPx;
+    const mapHeight = spec.mapHeightPx;
+    const interval = this.coordinateGridInterval(capturedMap.scaleDenominator);
+
+    const projectedCorner = (pixelX: number, pixelY: number): number[] => {
+      const projectedX = capturedMap.center[0] + (pixelX - mapWidth / 2) * capturedMap.resolution;
+      const projectedY = capturedMap.center[1] - (pixelY - mapHeight / 2) * capturedMap.resolution;
+      return transform([projectedX, projectedY], capturedMap.projection, 'EPSG:4326');
+    };
+
+    const southWest = projectedCorner(0, mapHeight);
+    const northEast = projectedCorner(mapWidth, 0);
+    const west = southWest[0];
+    const east = northEast[0];
+    const south = southWest[1];
+    const north = northEast[1];
+
+    context.save();
+    context.beginPath();
+    context.rect(frameX, frameY, mapWidth, mapHeight);
+    context.clip();
+    context.strokeStyle = 'rgba(17, 24, 39, 0.48)';
+    context.fillStyle = '#111827';
+    context.lineWidth = this.mmToPx(0.12);
+    context.setLineDash([this.mmToPx(1), this.mmToPx(0.7)]);
+
+    for (
+      let longitude = Math.ceil(west / interval) * interval;
+      longitude <= east + interval * 1e-6;
+      longitude += interval
+    ) {
+      const projected = transform([longitude, (south + north) / 2], 'EPSG:4326', capturedMap.projection);
+      const pixelX = frameX + mapWidth / 2 + (projected[0] - capturedMap.center[0]) / capturedMap.resolution;
+      context.beginPath();
+      context.moveTo(pixelX, frameY);
+      context.lineTo(pixelX, frameY + mapHeight);
+      context.stroke();
+    }
+
+    for (
+      let latitude = Math.ceil(south / interval) * interval;
+      latitude <= north + interval * 1e-6;
+      latitude += interval
+    ) {
+      const projected = transform([(west + east) / 2, latitude], 'EPSG:4326', capturedMap.projection);
+      const pixelY = frameY + mapHeight / 2 - (projected[1] - capturedMap.center[1]) / capturedMap.resolution;
+      context.beginPath();
+      context.moveTo(frameX, pixelY);
+      context.lineTo(frameX + mapWidth, pixelY);
+      context.stroke();
+    }
+
+    context.setLineDash([]);
+    context.font = `bold ${this.mmToPx(1.8)}px Arial`;
+
+    for (
+      let longitude = Math.ceil(west / interval) * interval;
+      longitude <= east + interval * 1e-6;
+      longitude += interval
+    ) {
+      const projected = transform([longitude, (south + north) / 2], 'EPSG:4326', capturedMap.projection);
+      const pixelX = frameX + mapWidth / 2 + (projected[0] - capturedMap.center[0]) / capturedMap.resolution;
+      if (pixelX < frameX + this.mmToPx(2) || pixelX > frameX + mapWidth - this.mmToPx(2)) continue;
+
+      const label = this.formatCoordinate(longitude);
+      context.textAlign = 'center';
+      context.fillStyle = '#ffffff';
+      context.strokeStyle = 'rgba(17, 24, 39, 0.78)';
+      context.lineWidth = this.mmToPx(0.32);
+      context.textBaseline = 'top';
+      context.strokeText(label, pixelX, frameY + this.mmToPx(1), this.mmToPx(18));
+      context.fillText(label, pixelX, frameY + this.mmToPx(1), this.mmToPx(18));
+      context.textBaseline = 'bottom';
+      context.strokeText(label, pixelX, frameY + mapHeight - this.mmToPx(1), this.mmToPx(18));
+      context.fillText(label, pixelX, frameY + mapHeight - this.mmToPx(1), this.mmToPx(18));
+    }
+
+    context.textAlign = 'left';
+    for (
+      let latitude = Math.ceil(south / interval) * interval;
+      latitude <= north + interval * 1e-6;
+      latitude += interval
+    ) {
+      const projected = transform([(west + east) / 2, latitude], 'EPSG:4326', capturedMap.projection);
+      const pixelY = frameY + mapHeight / 2 - (projected[1] - capturedMap.center[1]) / capturedMap.resolution;
+      if (pixelY < frameY + this.mmToPx(2) || pixelY > frameY + mapHeight - this.mmToPx(2)) continue;
+
+      const label = this.formatCoordinate(latitude);
+      context.fillStyle = '#ffffff';
+      context.strokeStyle = 'rgba(17, 24, 39, 0.78)';
+      context.lineWidth = this.mmToPx(0.32);
+      context.textBaseline = 'middle';
+      context.strokeText(label, frameX + this.mmToPx(1), pixelY - this.mmToPx(1), this.mmToPx(18));
+      context.fillText(label, frameX + this.mmToPx(1), pixelY - this.mmToPx(1), this.mmToPx(18));
+
+      const rightLabelX = frameX + mapWidth - this.mmToPx(1);
+      context.textAlign = 'right';
+      context.strokeText(label, rightLabelX, pixelY - this.mmToPx(1), this.mmToPx(18));
+      context.fillText(label, rightLabelX, pixelY - this.mmToPx(1), this.mmToPx(18));
+      context.textAlign = 'left';
+    }
+
+    context.restore();
+  }
+
+  private coordinateGridInterval(scaleDenominator: number): number {
+    const targetDegrees = (scaleDenominator * 0.02) / 111320;
+    const intervals = [
+      0.0001, 0.0002, 0.0005,
+      0.001, 0.002, 0.005,
+      0.01, 0.02, 0.05,
+      0.1, 0.2, 0.5,
+      1, 2, 5, 10, 20, 30,
+    ];
+    return intervals.find((interval) => interval >= targetDegrees) ?? 30;
+  }
+
+  private formatCoordinate(value: number): string {
+    const absolute = Math.abs(value);
+    const decimals = absolute < 1 ? 4 : absolute < 10 ? 3 : 2;
+    return `${value.toFixed(decimals)}°`;
   }
 
   private drawCenterMarks(
@@ -519,14 +661,8 @@ export class Imprimir {
     const segmentWidth = this.mmToPx(lengthMm / 4);
     const barHeight = this.mmToPx(2);
     const distanceLabel = distanceMeters >= 1000 ? `${distanceMeters / 1000} km` : `${distanceMeters} m`;
-    const boxWidth = this.mmToPx(lengthMm + 8);
-    const boxHeight = this.mmToPx(9);
 
     context.save();
-    context.globalAlpha = 0.9;
-    context.fillStyle = '#fff';
-    context.fillRect(x - this.mmToPx(2), y - this.mmToPx(4), boxWidth, boxHeight);
-    context.globalAlpha = 1;
     context.strokeStyle = '#111827';
     context.fillStyle = '#111827';
     context.lineWidth = this.mmToPx(0.2);
@@ -559,60 +695,98 @@ export class Imprimir {
     },
   ): void {
     const { x, y, width, height, scale, projection, unit } = data;
-    const rowHeight = height / 3;
     const pxPerMm = EXPORT_DPI / 25.4;
-    const codeWidth = width * (50 / TITLE_BLOCK_WIDTH_MM);
-    const revisionWidth = width * (20 / TITLE_BLOCK_WIDTH_MM);
+    const headerHeight = this.mmToPx(10);
+    const middleHeight = this.mmToPx(10);
+    const footerHeight = height - headerHeight - middleHeight;
+    const codeWidth = width * (35 / TITLE_BLOCK_WIDTH_MM);
+    const revisionWidth = width * (15 / TITLE_BLOCK_WIDTH_MM);
     const authorWidth = width * (50 / TITLE_BLOCK_WIDTH_MM);
+    const dateWidth = width - codeWidth - revisionWidth - authorWidth;
     const crsWidth = width * (70 / TITLE_BLOCK_WIDTH_MM);
     const unitWidth = width * (25 / TITLE_BLOCK_WIDTH_MM);
+    const scaleWidth = width - crsWidth - unitWidth;
 
     context.save();
-    context.strokeStyle = '#111827';
-    context.fillStyle = '#111827';
-    context.lineWidth = this.mmToPx(0.2);
+    context.strokeStyle = '#1f2937';
+    context.lineWidth = this.mmToPx(0.25);
     context.strokeRect(x, y, width, height);
+    context.strokeStyle = '#475569';
+    context.lineWidth = this.mmToPx(0.12);
+    const doubleLineInset = this.mmToPx(1);
+    context.strokeRect(
+      x + doubleLineInset,
+      y + doubleLineInset,
+      width - doubleLineInset * 2,
+      height - doubleLineInset * 2,
+    );
+
+    context.fillStyle = '#17324d';
+    context.fillRect(x, y, width, headerHeight);
+    context.fillStyle = '#d6a84b';
+    context.fillRect(x, y, this.mmToPx(2), headerHeight);
+
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#ffffff';
+    context.font = `bold ${pxPerMm * 3}px Arial`;
+    context.fillText(
+      this.title() || 'Plano cartográfico',
+      x + this.mmToPx(4),
+      y + headerHeight / 2,
+      width - this.mmToPx(8),
+    );
+
+    const middleY = y + headerHeight;
+    context.fillStyle = '#f8fafc';
+    context.fillRect(x, middleY, width, middleHeight);
     context.beginPath();
-    context.moveTo(x, y + rowHeight);
-    context.lineTo(x + width, y + rowHeight);
-    context.moveTo(x, y + rowHeight * 2);
-    context.lineTo(x + width, y + rowHeight * 2);
-    context.moveTo(x + codeWidth, y + rowHeight);
-    context.lineTo(x + codeWidth, y + rowHeight * 2);
-    context.moveTo(x + codeWidth + revisionWidth, y + rowHeight);
-    context.lineTo(x + codeWidth + revisionWidth, y + rowHeight * 2);
-    context.moveTo(x + codeWidth + revisionWidth + authorWidth, y + rowHeight);
-    context.lineTo(x + codeWidth + revisionWidth + authorWidth, y + rowHeight * 2);
-    context.moveTo(x + crsWidth, y + rowHeight * 2);
-    context.lineTo(x + crsWidth, y + height);
-    context.moveTo(x + crsWidth + unitWidth, y + rowHeight * 2);
-    context.lineTo(x + crsWidth + unitWidth, y + height);
+    context.moveTo(x + codeWidth, middleY);
+    context.lineTo(x + codeWidth, middleY + middleHeight);
+    context.moveTo(x + codeWidth + revisionWidth, middleY);
+    context.lineTo(x + codeWidth + revisionWidth, middleY + middleHeight);
+    context.moveTo(x + codeWidth + revisionWidth + authorWidth, middleY);
+    context.lineTo(x + codeWidth + revisionWidth + authorWidth, middleY + middleHeight);
+    context.moveTo(x, y + headerHeight);
+    context.lineTo(x + width, y + headerHeight);
+    context.moveTo(x, y + headerHeight + middleHeight);
+    context.lineTo(x + width, y + headerHeight + middleHeight);
     context.stroke();
 
-    this.drawTitleBlockCell(context, 'TÍTULO', this.title() || 'Plano cartográfico', x, y, width, rowHeight, pxPerMm);
-    this.drawTitleBlockCell(context, 'CÓDIGO', this.documentCode() || '—', x, y + rowHeight, codeWidth, rowHeight, pxPerMm);
-    this.drawTitleBlockCell(context, 'REV.', this.revision() || '—', x + codeWidth, y + rowHeight, revisionWidth, rowHeight, pxPerMm);
-    this.drawTitleBlockCell(context, 'AUTOR', this.author() || 'No especificado', x + codeWidth + revisionWidth, y + rowHeight, authorWidth, rowHeight, pxPerMm);
+    this.drawTitleBlockCell(context, 'CÓDIGO', this.documentCode() || '—', x, middleY, codeWidth, middleHeight, pxPerMm);
+    this.drawTitleBlockCell(context, 'REV.', this.revision() || '—', x + codeWidth, middleY, revisionWidth, middleHeight, pxPerMm);
+    this.drawTitleBlockCell(context, 'ELABORÓ', this.author() || 'No especificado', x + codeWidth + revisionWidth, middleY, authorWidth, middleHeight, pxPerMm);
     this.drawTitleBlockCell(
       context,
       'FECHA',
       new Date().toLocaleDateString('es-PE'),
       x + codeWidth + revisionWidth + authorWidth,
-      y + rowHeight,
-      width - codeWidth - revisionWidth - authorWidth,
-      rowHeight,
+      middleY,
+      dateWidth,
+      middleHeight,
       pxPerMm,
     );
-    this.drawTitleBlockCell(context, 'SISTEMA DE REFERENCIA', projection, x, y + rowHeight * 2, crsWidth, rowHeight, pxPerMm);
-    this.drawTitleBlockCell(context, 'UNIDAD', unit, x + crsWidth, y + rowHeight * 2, unitWidth, rowHeight, pxPerMm);
+
+    const footerY = y + headerHeight + middleHeight;
+    context.fillStyle = '#ffffff';
+    context.fillRect(x, footerY, width, footerHeight);
+    context.beginPath();
+    context.moveTo(x + crsWidth, footerY);
+    context.lineTo(x + crsWidth, y + height);
+    context.moveTo(x + crsWidth + unitWidth, footerY);
+    context.lineTo(x + crsWidth + unitWidth, y + height);
+    context.stroke();
+
+    this.drawTitleBlockCell(context, 'SISTEMA DE REFERENCIA', projection, x, footerY, crsWidth, footerHeight, pxPerMm);
+    this.drawTitleBlockCell(context, 'UNIDAD', unit, x + crsWidth, footerY, unitWidth, footerHeight, pxPerMm);
     this.drawTitleBlockCell(
       context,
       'ESCALA',
       `1:${this.formatScale(scale)}`,
       x + crsWidth + unitWidth,
-      y + rowHeight * 2,
-      width - crsWidth - unitWidth,
-      rowHeight,
+      footerY,
+      scaleWidth,
+      footerHeight,
       pxPerMm,
     );
     context.restore();
@@ -668,6 +842,17 @@ export class Imprimir {
     return safeTitle || 'plano-cartografico';
   }
 
+  private timestampForFileName(): string {
+    const now = new Date();
+    const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((part) => String(part).padStart(2, '0'))
+      .join('');
+    const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map((part) => String(part).padStart(2, '0'))
+      .join('');
+    return `${date}-${time}-${String(now.getMilliseconds()).padStart(3, '0')}`;
+  }
+
   private invalidatePreview(): void {
     this.generated.set(false);
     this.errorMessage.set(null);
@@ -682,3 +867,4 @@ export class Imprimir {
     this.printingSheet.set(false);
   }
 }
+

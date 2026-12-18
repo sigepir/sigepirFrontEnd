@@ -113,10 +113,7 @@
         @if (exportingPdf()) { <span class="iso-sheet-spinner" aria-hidden="true"></span> }
         {{ exportingPdf() ? 'Generando PDF…' : 'Descargar PDF A4' }}
       </button>
-      <button type="button" class="iso-sheet-secondary" (click)="exportPng()">Exportar PNG</button>
-      <button type="button" class="iso-sheet-secondary iso-sheet-print-button" [disabled]="printingSheet()" (click)="printSheet()">
-        {{ printingSheet() ? 'Preparando impresión…' : 'Imprimir hoja' }}
-      </button>
     </div>
   }
 </section>
+
