@@ -424,6 +424,7 @@ describe('PnsrMapService', () => {
         idProyecto: 1,
         nomProyecto: 'Agua rural',
         codigoUnificado: 2150534,
+        subprograma: 'Saneamiento rural',
         riesgo: { nivelRiesgo: 'ALTO', colorHex: '#D43A32' },
         depa: 'Lima',
         prov: 'Huaral',
@@ -441,6 +442,9 @@ describe('PnsrMapService', () => {
     expect(popup.textContent).toContain('Codigo Unificado 2150534');
     expect(popup.textContent).toContain('Nombre del proyecto');
     expect(popup.textContent).toContain('Agua rural');
+    expect(popup.textContent).toContain('Subprograma');
+    expect(popup.textContent).toContain('Saneamiento rural');
+    expect(popup.textContent!.indexOf('Subprograma')).toBeLessThan(popup.textContent!.indexOf('Nivel de Riesgo'));
     expect(popup.textContent).toContain('Nivel de Riesgo');
     expect(popup.textContent).toContain('ALTO');
     expect(popup.querySelector('.pnsr-popup-card')?.getAttribute('style')).toContain('--pnsr-accent: #D43A32');

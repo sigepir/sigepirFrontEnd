@@ -401,6 +401,7 @@ export class PnsrMapService {
         <strong>Codigo Unificado ${this.escape(codigoUnificado || 'No disponible')}</strong>
         <dl>
           <dt>Nombre del proyecto</dt><dd>${name}</dd>
+          <dt>Subprograma</dt><dd>${this.escape(String(p.subprograma ?? 'No disponible'))}</dd>
           <dt>Nivel de Riesgo</dt><dd><span class="pnsr-popup-risk"><span class="pnsr-popup-risk-dot" style="--risk-color: ${riskColor}"></span>${this.escape(riskLevel)}</span></dd>
           <dt>Unidad ejecutora</dt><dd>${this.escape(String(p.unidadEjecutora ?? 'No disponible'))}</dd>
           <dt>Ubicación</dt><dd>${this.escape([p.depa, p.prov, p.dist].filter(Boolean).join(' / ') || 'No disponible')}</dd>
