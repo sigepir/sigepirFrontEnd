@@ -64,6 +64,8 @@ export class AyudaMemoriaPreviewComponent {
         return 'text-risk-mid-text';
       case '3B6E22':
         return 'text-risk-low-text';
+      case '5B6575':
+        return 'text-ink-muted';
       default:
         return '';
     }

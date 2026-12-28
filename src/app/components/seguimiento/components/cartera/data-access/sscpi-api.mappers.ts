@@ -171,8 +171,31 @@ export function parseSspDetalleFromContratoJson(
 ): SspDetalleOficial | null {
   if (!contratoJson) return null;
   try {
-    const obj = JSON.parse(contratoJson) as { ssp?: SspDetalleOficial | null };
-    return obj.ssp ?? null;
+    const obj = JSON.parse(contratoJson) as {
+      ssp?: SspDetalleOficial | null;
+      ssiMef?: {
+        fuente?: string | null;
+        costoActualizado?: number | null;
+        devengadoAcumulado?: number | null;
+        estadoSsi?: string | null;
+      } | null;
+    };
+    const base = obj.ssp ? { ...obj.ssp } : null;
+    const ssi = obj.ssiMef;
+    if (!base && !ssi) return null;
+    const merged: SspDetalleOficial = base ?? {};
+    if (ssi?.costoActualizado != null && ssi.costoActualizado > 0) {
+      merged.fuenteMontoInversion = 'SSI-MEF';
+    } else if (!merged.fuenteMontoInversion) {
+      merged.fuenteMontoInversion = 'SSP';
+    }
+    if (ssi?.estadoSsi) {
+      merged.estadoSsi = ssi.estadoSsi;
+    }
+    if (ssi?.devengadoAcumulado != null && ssi.devengadoAcumulado > 0) {
+      merged.devengadoAcumulado = ssi.devengadoAcumulado;
+    }
+    return merged;
   } catch {
     return null;
   }
@@ -368,9 +391,21 @@ export function mapHydratedBundleToSnapshot(
         fis: p.fis ?? null,
         prog: p.prog ?? null,
         culm: p.culm,
-        estado: (p.estado as EstadoProyecto) || 'En ejecución',
-        par: Boolean(p.paralizada) || /paralizada/i.test(p.estadoObra || p.estado || ''),
-        eo: p.estadoObra || (/paralizada/i.test(p.estado || '') ? 'Paralizada' : ''),
+        estado: (() => {
+          const estEjec = ssp?.estadoEjecucion || '';
+          if (/paraliz/i.test(estEjec)) return 'Paralizada' as EstadoProyecto;
+          if (/suspend/i.test(estEjec)) return 'Suspendida' as EstadoProyecto;
+          return (p.estado as EstadoProyecto) || 'En ejecución';
+        })(),
+        par:
+          Boolean(p.paralizada) ||
+          /paralizada/i.test(p.estadoObra || p.estado || '') ||
+          /paraliz/i.test(ssp?.estadoEjecucion || ''),
+        eo:
+          p.estadoObra ||
+          (/paraliz/i.test(ssp?.estadoEjecucion || p.estado || '')
+            ? ssp?.estadoEjecucion || 'Paralizada'
+            : ''),
         benef: p.benef ?? 0,
         hitos,
         asig: p.asig ?? '',

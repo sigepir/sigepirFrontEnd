@@ -247,11 +247,16 @@ export function buildAmEjecutiva(
     ant.push('- Sin antecedentes registrados en el sistema.');
   }
 
-  const ejec = p.estado === 'En ejecución';
+  const estadoSspReal = (p.ssp?.estadoEjecucion || '').trim() || p.estado;
+  const esParalizada = p.par || /paraliz/i.test(estadoSspReal);
+  const esSuspendida = !esParalizada && /suspend/i.test(estadoSspReal);
+  const esDetenida = esParalizada || esSuspendida;
+  const ejec = !esDetenida && p.estado === 'En ejecución';
+
   const prob: string[] = [
     obra
-      ? `La obra está en ejecución: ${ejec ? 'SÍ' : 'NO'} (${p.estado.toLowerCase()}).`
-      : `Etapa actual: ${p.etapa.toLowerCase()} (${p.estado.toLowerCase()}).`,
+      ? `La obra está en ejecución: ${ejec ? 'SÍ' : 'NO'} (${estadoSspReal.toLowerCase()}).`
+      : `Etapa actual: ${p.etapa.toLowerCase()} (${estadoSspReal.toLowerCase()}).`,
     p.pim > 0
       ? `Asignación presupuestal ${anioFiscal}: SÍ (ejecución financiera del ${pctPim(p.dev)} % del PIM ${anioFiscal}).`
       : `Asignación presupuestal ${anioFiscal}: NO (PIM ${anioFiscal}: S/ 0.00).`,
@@ -269,19 +274,39 @@ export function buildAmEjecutiva(
     );
   }
 
+  const avanceTexto = obra
+    ? `, con un avance físico acumulado de ${p.fis} % (SSP)${p.prog != null ? ` frente a ${p.prog} % programado` : ''}`
+    : '';
+  const culminacionTexto = esDetenida
+    ? ', sin proyección de culminación activa mientras se mantenga paralizada o suspendida'
+    : p.finObra
+      ? `, con fecha estimada de culminación el ${formatDateShort(p.finObra)}`
+      : '';
+
+  const estadoSsiLabel = p.ssp?.estadoSsi
+    ? p.ssp.estadoSsi.charAt(0).toUpperCase() + p.ssp.estadoSsi.slice(1).toLowerCase()
+    : 'Activo';
+  const fuenteMontoLabel = p.ssp?.fuenteMontoInversion === 'SSI-MEF' ? 'SSI-MEF' : 'SSP';
+
   const est: AmParagraph[] = [
     [
       ['Estado SSI: ', {}],
-      ['Activo', { b: 1 }],
+      [estadoSsiLabel, { b: 1 }],
     ],
     [
       ['Estado SSP: ', {}],
-      [p.estado, { b: 1 }],
+      [estadoSspReal, { b: 1 }],
     ],
     sp(
-      `El proyecto se encuentra ${p.estado.toLowerCase()}${obra ? `, con un avance físico acumulado de ${p.fis} % (SSP) frente a ${p.prog} % programado` : ''}${p.finObra ? `, con fecha estimada de culminación el ${formatDateShort(p.finObra)}` : ''}, según el corte del ${formatDateShort(corte)}.`
+      `El proyecto se encuentra ${estadoSspReal.toLowerCase()}${avanceTexto}${culminacionTexto}, según el corte del ${formatDateShort(corte)}.`
     ),
   ];
+  if (p.ssp?.estadoSituacional) {
+    est.push([
+      ['Detalle situacional (SSP): ', { b: 1 }],
+      [p.ssp.estadoSituacional, {}],
+    ]);
+  }
   if (seg && seg.det) {
     est.push([
       [`Registro semanal (${uById(seg.u).nombre}, ${formatDateShort(seg.f)}): `, { b: 1 }],
@@ -316,7 +341,14 @@ export function buildAmEjecutiva(
     [
       L('Ubicación'),
       C(
-        `Localidad de ${p.corto}, distrito de ${p.dist}, provincia de ${p.prov}, departamento de ${p.dep}.`
+        [
+          p.corto ? `Localidad de ${p.corto}` : '',
+          p.dist ? `distrito de ${p.dist}` : '',
+          p.prov ? `provincia de ${p.prov}` : '',
+          p.dep ? `departamento de ${p.dep}` : '',
+        ]
+          .filter(Boolean)
+          .join(', ') + '.'
       ),
     ],
     [
@@ -326,14 +358,27 @@ export function buildAmEjecutiva(
       ),
     ],
     [L('Modalidad de Ejecución'), C(MODL[p.mod] || p.mod)],
-    [L('Población beneficiaria'), C(`${p.benef.toLocaleString('en-US')} habitantes.`)],
+    [
+      L('Población beneficiaria'),
+      C(p.benef > 0 ? `${p.benef.toLocaleString('en-US')} habitantes.` : 'Sin registro en SSP.'),
+    ],
     [
       L('Conexiones nuevas'),
       C(
-        `${p.conex} conexiones nuevas de agua potable y ${p.conex} conexiones nuevas de saneamiento (UBS).`
+        p.conex > 0
+          ? `${p.conex.toLocaleString('en-US')} conexiones registradas (agua potable y saneamiento).`
+          : 'Sin registro en SSP.'
       ),
     ],
-    [L('Monto de inversión actualizado'), C([sp(S2(p.inv), { b: 1 })])],
+    [
+      L('Monto de inversión actualizado'),
+      C([
+        [
+          [S2(p.inv), { b: 1 }],
+          [`  (Fuente: ${fuenteMontoLabel})`, { i: 1, c: '5B6575' }],
+        ],
+      ]),
+    ],
     [L('Presupuesto vigente (PIM)'), C(`PIM ${anioFiscal}: ${S2(p.pim)}`)],
     [
       L('Devengado acumulado y del año'),
@@ -367,7 +412,11 @@ export function buildAmEjecutiva(
     [
       L('Cronograma de ejecución'),
       C(
-        `Fecha de término estimada: ${p.finObra ? formatDateShort(p.finObra) : '[por registrar]'}${p.deficit ? ' (sujeta a la transferencia de recursos).' : '.'}`
+        esDetenida
+          ? p.finObra
+            ? `Obra ${estadoSspReal.toLowerCase()} (fecha de término contractual referencial: ${formatDateShort(p.finObra)}; sujeta a reactivación).`
+            : `Obra ${estadoSspReal.toLowerCase()} (sin fecha de término vigente hasta su reactivación).`
+          : `Fecha de término estimada: ${p.finObra ? formatDateShort(p.finObra) : '[por registrar]'}${p.deficit ? ' (sujeta a la transferencia de recursos).' : '.'}`
       ),
     ],
     [HD('ANTECEDENTES Y SITUACIÓN ACTUAL', 2)],
@@ -434,14 +483,21 @@ export function buildAmRiesgos(
       `desviación del avance físico de ${dc(p.prog - p.fis, 1)} puntos (programado ${dc(p.prog, 1)} % frente a real ${dc(p.fis, 1)} %)`
     );
   }
-  if (o.devPct < 80) {
+  const estadoSspReal = (p.ssp?.estadoEjecucion || '').trim() || p.estado;
+  const esDetenida = p.par || /paraliz|suspend/i.test(estadoSspReal);
+
+  if (p.pim > 0 && o.devPct < 80) {
     kri.push(`devengado proyectado al 31/12 de ${dc(o.devPct, 0)} % del PIM (meta 90 %)`);
   }
 
-  const regs = [...new Set(all.map((r) => r.por))].map((id) => {
+  const formatUserTag = (id: string): string => {
     const u = uById(id);
-    return `${u.nombre} – ${u.cargo} (${areaLab(u.area)})`;
-  });
+    const cargo = u.cargo ? ` – ${u.cargo}` : '';
+    const area = u.area ? ` (${areaLab(u.area)})` : '';
+    return `${u.nombre}${cargo}${area}`;
+  };
+
+  const regs = [...new Set(all.map((r) => r.por))].map(formatUserTag);
 
   const B: AmBlock[] = [
     {
@@ -461,14 +517,18 @@ export function buildAmRiesgos(
       [HD('DATOS GENERALES', 2)],
       [L('Unidad Ejecutora'), C(`PNSR – ${areaLab(p.uo)}`)],
       [L('Modalidad de ejecución'), C(MODL[p.mod] || p.mod)],
-      [L('Etapa actual'), C(`${p.etapa} (${p.estado.toLowerCase()})`)],
+      [L('Etapa actual'), C(`${p.etapa} (${estadoSspReal.toLowerCase()})`)],
       [L('Tipo de riesgo'), C('Propio (la inversión la ejecuta el PNSR)')],
       [
         L('Fecha de término vigente'),
         C(
-          p.finObra
-            ? `${formatDateShort(p.finObra)}${p.deficit ? ' (estimada, sujeta a la transferencia de recursos)' : ' (estimada)'}`
-            : '[por registrar]'
+          esDetenida
+            ? p.finObra
+              ? `${formatDateShort(p.finObra)} (referencial — obra ${estadoSspReal.toLowerCase()})`
+              : `Sin fecha vigente (obra ${estadoSspReal.toLowerCase()})`
+            : p.finObra
+              ? `${formatDateShort(p.finObra)}${p.deficit ? ' (estimada, sujeta a la transferencia de recursos)' : ' (estimada)'}`
+              : '[por registrar]'
         ),
       ],
       [L('Registrador'), C(regs.join('\n') || '[Sin riesgos registrados]')],
@@ -588,7 +648,7 @@ export function buildAmRiesgos(
         ],
         [
           L('Origen'),
-          C(`${r.origen} · registrado por ${uById(r.por).nombre} (${areaLab(uById(r.por).area)})`),
+          C(`${r.origen} · registrado por ${formatUserTag(r.por)}`),
         ],
         [L('Estrategia'), C(r.estrategia || '[Por definir]')],
         [L('Dueño / validador'), C(`${r.resp} / ${VALID_BY_UO[p.uo] || 'Jefatura de línea'}`)],
