@@ -18,10 +18,51 @@ function sp(t: string, o: AmRunOption = {}): AmParagraph {
   return [[t, o]];
 }
 
-function wRun(t: string, o: AmRunOption, base: BaseRunFormat): string {
+function mapMvcsFill(fill?: string): string {
+  switch (fill) {
+    case '16365C':
+      return '084F91';
+    case 'DAE6F2':
+      return 'E8F2FC';
+    case 'F2F2F2':
+      return 'F3F6FA';
+    case 'C00000':
+      return 'DF1021';
+    case 'ED7D31':
+      return 'FFF0CF';
+    case 'FFC000':
+      return 'FCBA40';
+    case '70AD47':
+      return 'DCF2E5';
+    default:
+      return fill || '';
+  }
+}
+
+function mapMvcsTextColor(color?: string, cellFill?: string): string {
+  if (cellFill === 'ED7D31' || cellFill === 'FFF0CF') return '7A4E00';
+  if (cellFill === 'FFC000' || cellFill === 'FCBA40') return '2B3341';
+  if (cellFill === '70AD47' || cellFill === 'DCF2E5') return '145C38';
+  switch (color) {
+    case '16365C':
+      return '084F91';
+    case 'C00000':
+      return 'DF1021';
+    case 'C55A11':
+      return 'A50C18';
+    case '9C6500':
+      return '7A4E00';
+    case '3B6E22':
+      return '145C38';
+    default:
+      return color || '2B3341';
+  }
+}
+
+function wRun(t: string, o: AmRunOption, base: BaseRunFormat, cellFill?: string): string {
   const b = o.b != null ? o.b : base.b;
   const i = o.i != null ? o.i : base.i;
-  const c = o.c || base.c || '000000';
+  const c = mapMvcsTextColor(o.c || base.c, cellFill);
   const sz = o.sz || base.sz || 18;
   const f = base.f || 'Calibri';
   return (
@@ -37,13 +78,14 @@ function wP(
   par: AmParagraph,
   base: BaseRunFormat,
   jc: string = '',
-  after: number = 0
+  after: number = 0,
+  cellFill?: string
 ): string {
   return (
     `<w:p><w:pPr><w:spacing w:before="0" w:after="${after || 0}" w:line="240" w:lineRule="auto"/>` +
     (jc ? `<w:jc w:val="${jc}"/>` : '') +
     `</w:pPr>` +
-    par.map(([t, o]) => wRun(t, o || {}, base)).join('') +
+    par.map(([t, o]) => wRun(t, o || {}, base, cellFill)).join('') +
     `</w:p>`
   );
 }
@@ -51,7 +93,7 @@ function wP(
 function wTbl(bk: AmTableBlock): string {
   const W = bk.w;
   const tot = W.reduce((a, b) => a + b, 0);
-  const bd = (v: string): string => `w:val="${v}" w:sz="6" w:space="0" w:color="000000"`;
+  const bd = (v: string): string => `w:val="${v}" w:sz="6" w:space="0" w:color="2B3341"`;
 
   return (
     `<w:tbl><w:tblPr><w:tblW w:w="${tot}" w:type="dxa"/><w:tblInd w:w="-30" w:type="dxa"/><w:tblLayout w:type="fixed"/>` +
@@ -72,10 +114,10 @@ function wTbl(bk: AmTableBlock): string {
                 `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>` +
                 (s > 1 ? `<w:gridSpan w:val="${s}"/>` : '') +
                 `<w:tcBorders><w:top ${bd('nil')}/><w:left ${bd('nil')}/><w:bottom ${bd('single')}/><w:right ${bd(ci >= W.length ? 'nil' : 'single')}/></w:tcBorders>` +
-                (c.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${c.fill}"/>` : '') +
+                (c.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${mapMvcsFill(c.fill)}"/>` : '') +
                 `<w:vAlign w:val="center"/></w:tcPr>` +
                 c.ps
-                  .map((p) => wP(p, { b: c.b, i: c.i, c: c.c, sz: c.sz }, align))
+                  .map((p) => wP(p, { b: c.b, i: c.i, c: c.c, sz: c.sz }, align, 0, c.fill))
                   .join('') +
                 `</w:tc>`
               );
@@ -181,7 +223,7 @@ export async function buildDocxBlob(doc: AmDocument): Promise<Blob> {
   );
 }
 
-export async function downloadDocxDraft(doc: AmDocument): Promise<void> {
+export async function downloadDocxDraft(doc: AmDocument, fileName?: string): Promise<void> {
   const blob = await buildDocxBlob(doc);
-  saveBlobFile(blob, doc.file.replace('.docx', '_BORRADOR.docx'));
+  saveBlobFile(blob, fileName || doc.file.replace('.docx', '_BORRADOR.docx'));
 }

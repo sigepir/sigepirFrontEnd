@@ -9,7 +9,12 @@ import { ProjectPickerComponent } from '../../shared/ui/project-picker/project-p
 import { HttpProyectosRepository } from '../../cartera/data-access/http-proyectos.repository';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import { ExportKindCode, ExportTraceItem } from '../../cartera/models/ssp.models';
-import { buildExcelReportSpec } from '../domain/ayuda-memoria.builder';
+import {
+  buildAmEjecutiva,
+  buildAmPlainText,
+  buildAmRiesgos,
+  buildExcelReportSpec,
+} from '../domain/ayuda-memoria.builder';
 
 const EXPORT_KIND_LABELS: Record<ExportKindCode, string> = {
   AME: 'Ayuda memoria ejecutiva',
@@ -96,24 +101,54 @@ export class ReportesPageComponent {
     }
 
     this.exportingKey.set('pdf');
-    this.layout.showToast('Preparando el PDF oficial en el servidor…');
+    this.layout.showToast('Generando el PDF oficial de la ayuda memoria…');
     try {
-      if (!this.auth.hasBackendSession() || !this.httpRepo) {
-        this.layout.showToast('Inicia sesión con el servidor para descargar el PDF oficial');
-        return;
+      const corte = this.auth.fechaCorte();
+      const doc =
+        this.amType() === 'rg'
+          ? buildAmRiesgos(
+              p,
+              this.store.riesgos(),
+              this.store.revisiones(),
+              this.store.parametros(),
+              corte
+            )
+          : buildAmEjecutiva(
+              p,
+              this.store.riesgos(),
+              this.store.compromisos(),
+              this.store.seguimientos(),
+              this.store.parametros(),
+              corte
+            );
+
+      let fileName = doc.file.replace(/\.docx$/i, '.pdf');
+      let codigo = '';
+      if (this.auth.hasBackendSession() && this.httpRepo) {
+        const res = await firstValueFrom(
+          this.httpRepo.downloadAyudaMemoria(cui, this.amType(), 'pdf')
+        );
+        if (res) {
+          fileName = res.fileName || fileName;
+          codigo = res.codigoVerificacion || '';
+          this.store.refreshBitacora();
+        }
+      } else {
+        const kind = this.amType() === 'rg' ? 'AMR' : 'AME';
+        const tr = this.store.recordExportTrace(
+          kind,
+          `${p.nombre} (CUI ${p.cui})`,
+          'PDF',
+          buildAmPlainText(doc)
+        );
+        codigo = tr.cod;
       }
-      const res = await firstValueFrom(
-        this.httpRepo.downloadAyudaMemoria(cui, this.amType(), 'pdf')
-      );
-      if (res) {
-        this.triggerBlobDownload(res.blob, res.fileName);
-        this.store.refreshBitacora();
-        this.layout.showToast(`Descargando ${res.fileName}`);
-        return;
-      }
-      this.layout.showToast('El servidor no devolvió el PDF. Inténtalo nuevamente.');
+
+      const { downloadPdfOfficial } = await import('../../../core/export/pdf-export.service');
+      await downloadPdfOfficial(doc, fileName, codigo || undefined);
+      this.layout.showToast(`Descargando ${fileName}`);
     } catch {
-      this.layout.showToast('No se pudo generar el PDF desde el servidor');
+      this.layout.showToast('No se pudo generar el PDF de la ayuda memoria');
     } finally {
       this.exportingKey.set(null);
     }

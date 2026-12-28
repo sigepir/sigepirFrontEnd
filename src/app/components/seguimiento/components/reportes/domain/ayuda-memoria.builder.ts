@@ -211,8 +211,11 @@ export function buildAmEjecutiva(
 ): AmDocument {
   const anioFiscal = (corte || '').slice(0, 4) || String(new Date().getFullYear());
   const c = p.contrato;
-  const devAc = p.dev + p.prev;
-  const saldo = p.inv - devAc;
+  const devAc =
+    p.ssp?.devengadoAcumulado != null && p.ssp.devengadoAcumulado >= p.dev
+      ? p.ssp.devengadoAcumulado
+      : p.dev + p.prev;
+  const saldo = Math.max(0, p.inv - devAc);
   const pctPim = (num: number): string => (p.pim ? p1((num / p.pim) * 100) : '0.0');
   const pctInv = (num: number): string => (p.inv ? p1((num / p.inv) * 100) : '0.0');
   const seg = seguimientos[p.cui];
@@ -249,7 +252,9 @@ export function buildAmEjecutiva(
     obra
       ? `La obra está en ejecución: ${ejec ? 'SÍ' : 'NO'} (${p.estado.toLowerCase()}).`
       : `Etapa actual: ${p.etapa.toLowerCase()} (${p.estado.toLowerCase()}).`,
-    `Asignación presupuestal ${anioFiscal}: SÍ (ejecución financiera del ${pctPim(p.dev)} % del PIM ${anioFiscal}).`,
+    p.pim > 0
+      ? `Asignación presupuestal ${anioFiscal}: SÍ (ejecución financiera del ${pctPim(p.dev)} % del PIM ${anioFiscal}).`
+      : `Asignación presupuestal ${anioFiscal}: NO (PIM ${anioFiscal}: S/ 0.00).`,
     `Cuenta con presupuesto para culminar: ${p.deficit ? 'NO' : 'SÍ'}.`,
   ];
   if (p.deficit) {
