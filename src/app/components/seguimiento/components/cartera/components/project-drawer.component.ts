@@ -739,20 +739,25 @@ export class ProjectDrawerComponent {
       return;
     }
     try {
+      let fileName = `AyudaMemoria_${this.amType() === 'rg' ? 'AMR' : 'AME'}_${p.cui}.txt`;
+      let codigo = '';
       if (this.auth.hasBackendSession()) {
-        const file = await firstValueFrom(
+        const audit = await firstValueFrom(
           this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'txt')
         );
-        if (file) {
-          this.triggerBlobDownload(file.blob, file.fileName);
+        if (audit) {
+          fileName = audit.fileName || fileName;
+          codigo = audit.codigoVerificacion || '';
           this.store.refreshBitacora();
-          this.layout.showToast(`Descargando ${file.fileName}`);
-          return;
         }
       }
-      const blob = new Blob([buildAmPlainText(doc)], { type: 'text/plain;charset=utf-8' });
-      this.triggerBlobDownload(blob, `AyudaMemoria_${p.cui}.txt`);
-      this.layout.showToast(`Descargando AyudaMemoria_${p.cui}.txt`);
+      const plain = buildAmPlainText(doc);
+      const content = codigo
+        ? `${plain}\n\nCódigo de verificación: ${codigo}\n`
+        : plain;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      this.triggerBlobDownload(blob, fileName);
+      this.layout.showToast(`Descargando ${fileName}`);
     } catch {
       this.layout.showToast('No se pudo generar el TXT de la ayuda memoria');
     }
@@ -767,34 +772,47 @@ export class ProjectDrawerComponent {
       return;
     }
 
-    if (this.auth.hasBackendSession()) {
-      const file = await firstValueFrom(
-        this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'docx')
-      );
-      if (file) {
-        this.triggerBlobDownload(file.blob, file.fileName);
-        this.store.refreshBitacora();
-        this.layout.showToast(`Descargando ${file.fileName}`);
-        return;
-      }
-    }
+    try {
+      const me = this.auth.currentUser();
+      const kind = this.amType() === 'rg' ? 'AMR' : 'AME';
+      let fileName = doc.file.replace(/\.docx$/i, '_BORRADOR.docx');
+      let codigo = '';
 
-    const me = this.auth.currentUser();
-    const kind = this.amType() === 'rg' ? 'AMR' : 'AME';
-    const tr = this.store.recordExportTrace(
-      kind,
-      `${p.nombre} (CUI ${p.cui})`,
-      'Word (borrador)',
-      buildAmPlainText(doc)
-    );
-    const clonedDoc = JSON.parse(JSON.stringify(doc)) as typeof doc;
-    clonedDoc.blocks.push({
-      k: 'note',
-      t: `BORRADOR EDITABLE generado por ${me.nombre} (${this.auth.formatAreaLabel(me.area)}) el ${tr.fecha} a las ${tr.hora} · Código ${tr.cod}. No es la versión oficial: la oficial es el PDF que emite el sistema.`,
-    });
-    const { downloadDocxDraft } = await import('../../../core/export/docx-export.service');
-    await downloadDocxDraft(clonedDoc);
-    this.layout.showToast(`Descargando ${clonedDoc.file.replace('.docx', '_BORRADOR.docx')}`);
+      if (this.auth.hasBackendSession()) {
+        const audit = await firstValueFrom(
+          this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'docx')
+        );
+        if (audit) {
+          fileName = audit.fileName || fileName;
+          codigo = audit.codigoVerificacion || '';
+          this.store.refreshBitacora();
+        }
+      }
+
+      const now = new Date();
+      const fecha = now.toLocaleDateString('es-PE');
+      const hora = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      if (!codigo) {
+        const tr = this.store.recordExportTrace(
+          kind,
+          `${p.nombre} (CUI ${p.cui})`,
+          'Word (borrador)',
+          buildAmPlainText(doc)
+        );
+        codigo = tr.cod;
+      }
+
+      const clonedDoc = JSON.parse(JSON.stringify(doc)) as typeof doc;
+      clonedDoc.blocks.push({
+        k: 'note',
+        t: `BORRADOR EDITABLE generado por ${me.nombre} (${this.auth.formatAreaLabel(me.area)}) el ${fecha} a las ${hora} · Código ${codigo}. No es la versión oficial: la oficial es el PDF que emite el sistema.`,
+      });
+      const { downloadDocxDraft } = await import('../../../core/export/docx-export.service');
+      await downloadDocxDraft(clonedDoc, fileName);
+      this.layout.showToast(`Descargando ${fileName}`);
+    } catch {
+      this.layout.showToast('No se pudo generar el Word de la ayuda memoria');
+    }
   }
 
   async exportOfficialPdf(): Promise<void> {
@@ -807,24 +825,35 @@ export class ProjectDrawerComponent {
       );
       return;
     }
-    this.layout.showToast('Preparando el PDF oficial en el servidor…');
+    this.layout.showToast('Generando el PDF oficial de la ayuda memoria…');
     try {
-      if (!this.auth.hasBackendSession()) {
-        this.layout.showToast('Inicia sesión con el servidor para descargar el PDF oficial');
-        return;
+      let fileName = doc.file.replace(/\.docx$/i, '.pdf');
+      let codigo = '';
+      if (this.auth.hasBackendSession()) {
+        const audit = await firstValueFrom(
+          this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'pdf')
+        );
+        if (audit) {
+          fileName = audit.fileName || fileName;
+          codigo = audit.codigoVerificacion || '';
+          this.store.refreshBitacora();
+        }
+      } else {
+        const kind = this.amType() === 'rg' ? 'AMR' : 'AME';
+        const tr = this.store.recordExportTrace(
+          kind,
+          `${p.nombre} (CUI ${p.cui})`,
+          'PDF',
+          buildAmPlainText(doc)
+        );
+        codigo = tr.cod;
       }
-      const file = await firstValueFrom(
-        this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'pdf')
-      );
-      if (file) {
-        this.triggerBlobDownload(file.blob, file.fileName);
-        this.store.refreshBitacora();
-        this.layout.showToast(`Descargando ${file.fileName}`);
-        return;
-      }
-      this.layout.showToast('El servidor no devolvió el PDF. Inténtalo nuevamente.');
+
+      const { downloadPdfOfficial } = await import('../../../core/export/pdf-export.service');
+      await downloadPdfOfficial(doc, fileName, codigo || undefined);
+      this.layout.showToast(`Descargando ${fileName}`);
     } catch {
-      this.layout.showToast('No se pudo generar el PDF desde el servidor');
+      this.layout.showToast('No se pudo generar el PDF de la ayuda memoria');
     }
   }
 

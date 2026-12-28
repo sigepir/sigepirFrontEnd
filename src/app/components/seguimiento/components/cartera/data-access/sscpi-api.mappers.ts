@@ -385,7 +385,10 @@ export function mapHydratedBundleToSnapshot(
           dev: p.dev,
         },
         finObra: p.finObra ?? contrato.fin ?? '',
-        prev: p.proyeccionFinAnio ?? 0,
+        prev:
+          ssp?.devengadoAcumulado != null
+            ? Math.max(0, ssp.devengadoAcumulado - p.dev)
+            : 0,
         saldo: Boolean(p.esSaldoObra),
         deficit: p.deficitEstimado ?? 0,
         inv: p.costoInversion ?? 0,
