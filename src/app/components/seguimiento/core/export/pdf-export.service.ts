@@ -74,6 +74,8 @@ function resolveTextRgb(color?: string, cellFill?: string): Rgb {
     case '3B6E22':
     case '145C38':
       return COLOR_RISK_LOW_TEXT;
+    case '5B6575':
+      return COLOR_MUTED;
     default:
       return COLOR_GRIS;
   }

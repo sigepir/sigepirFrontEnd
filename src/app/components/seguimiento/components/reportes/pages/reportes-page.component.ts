@@ -182,17 +182,40 @@ export class ReportesPageComponent {
       .map((r) => r.map((v) => String(v == null ? '' : v).replace(/\t|\n/g, ' ')).join('\t'))
       .join('\n');
 
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(tsv)
-        .then(() =>
-          this.layout.showToast(
-            'Tabla copiada al portapapeles (para código oficial verificable, usa Descargar Excel o CSV).'
-          )
-        )
-        .catch(() => this.layout.showToast('No se pudo copiar'));
-    } else {
-      this.layout.showToast('No se pudo copiar');
+    this.copyTextReliable(tsv).then((ok) =>
+      this.layout.showToast(
+        ok
+          ? 'Tabla copiada al portapapeles (para código oficial verificable, usa Descargar Excel o CSV).'
+          : 'No se pudo copiar'
+      )
+    );
+  }
+
+  private async copyTextReliable(text: string): Promise<boolean> {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof window !== 'undefined' && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fallback para HTTP interno
+      }
+    }
+    if (typeof document === 'undefined') return false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
     }
   }
 

@@ -471,4 +471,38 @@ describe('PnsrMapService', () => {
     expect(minimizeButton.getAttribute('aria-label')).toBe('Minimizar información');
   });
 
+  it('locateProjectByCui carga los proyectos si aún no se han cargado, limpia filtros si es necesario y ubica el CUI', async () => {
+    const target = {
+      idProyecto: 901,
+      codigoUnificado: 2182820,
+      nomProyecto: 'Agua potable Susapaya',
+      depa: 'TACNA',
+      prov: 'TARATA',
+      dist: 'SUSAPAYA',
+    };
+    apiMock.getMonitoreo.mockResolvedValue([target]);
+    coordinateMock.convert.mockReturnValue({
+      project: target,
+      lon: -70.12,
+      lat: -17.35,
+      corrected: false,
+      locationSource: 'project',
+    });
+
+    const locateSpy = vi.spyOn(service, 'locateProject');
+    const found = await service.locateProjectByCui('2182820');
+
+    expect(found).toBe(true);
+    expect(apiMock.getMonitoreo).toHaveBeenCalledTimes(1);
+    expect(locateSpy).toHaveBeenCalledWith(expect.objectContaining({ project: target }));
+  });
+
+  it('locateProjectByCui devuelve false sin error cuando el CUI está vacío o no existe', async () => {
+    service.hasLoaded.set(true);
+    service.projects.set([]);
+
+    expect(await service.locateProjectByCui('')).toBe(false);
+    expect(await service.locateProjectByCui('9999999')).toBe(false);
+  });
+
 });

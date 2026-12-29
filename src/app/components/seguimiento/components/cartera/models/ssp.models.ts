@@ -196,6 +196,8 @@ export interface SspDetalleOficial {
   nroSegunDecretos?: string | null;
   fechaSegunDecretos?: string | null;
   estadoPIP?: string | null;
+  fuenteMontoInversion?: 'SSI-MEF' | 'SSP' | null;
+  estadoSsi?: string | null;
   liquidacion?: SspLiquidacionInfo | null;
   adelantos?: SspAdelantoItem[];
   cartasFianza?: SspCartaFianzaItem[];

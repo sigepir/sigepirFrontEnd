@@ -13,10 +13,12 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 // Servicios y módulos
 
 import { MapService } from '../../../../services/map.service';
 import { DrawMeasureService } from '../../../../services/draw.service';
+import { PnsrMapService } from '../../../../services/pnsr-map.service';
 // Componentes relacionados
 import { Navbar } from './components/navbar/navbar';
 import { Sidebar } from './components/sidebar/sidebar';
@@ -59,6 +61,9 @@ export class MapComponent {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly drawMeasureService = inject(DrawMeasureService);
+  private readonly pnsrMapService = inject(PnsrMapService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private lastFocusedCui: string | null = null;
   /** Rastrea errores de carga de iframe por URL para mostrar mensaje de error. */
   private readonly iframeErrors = signal<Set<string>>(new Set());
   /** Rastrea qué iframes han cargado correctamente para ocultar el spinner. */
@@ -86,7 +91,10 @@ export class MapComponent {
     // El effect debe crearse en el constructor para tener un contexto de inyección.
     effect(() => {
       if (this.mapService.isReady()) {
-        this.funcionesComponent.goHome();
+        const cui = this.route?.snapshot.queryParamMap.get('cui')?.trim() ?? '';
+        if (!cui) {
+          this.funcionesComponent.goHome();
+        }
       }
     });
 
@@ -104,6 +112,12 @@ export class MapComponent {
     this.drawMeasureService.inicializar(map);
 
     this.cdr.detectChanges();
+
+    const cui = this.route?.snapshot.queryParamMap.get('cui')?.trim() ?? '';
+    if (cui && cui !== this.lastFocusedCui) {
+      this.lastFocusedCui = cui;
+      void this.pnsrMapService.locateProjectByCui(cui);
+    }
   }
   closeLeyenda(): void {
     this.mapService.closeLeyenda();

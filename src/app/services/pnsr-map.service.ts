@@ -96,6 +96,7 @@ export class PnsrMapService {
   private popupResolution: number | null = null;
   private readonly featuresByProject = new Map<PnsrPositionedProject, OpenLayers.Feature>();
   private filterUpdateTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadPromise: Promise<void> | null = null;
 
   readonly projects = signal<PnsrPositionedProject[]>([]);
   readonly hasLoaded = signal(false);
@@ -208,8 +209,18 @@ export class PnsrMapService {
   }
 
   async load(): Promise<void> {
+    if (this.loadPromise) return this.loadPromise;
     if (this.loading()) return;
 
+    this.loadPromise = this.runLoad();
+    try {
+      await this.loadPromise;
+    } finally {
+      this.loadPromise = null;
+    }
+  }
+
+  private async runLoad(): Promise<void> {
     this.loading.set(true);
     this.loadingMessage.set('Consultando proyectos PNSR…');
     try {
@@ -290,6 +301,33 @@ export class PnsrMapService {
     this.popup?.setPosition(undefined);
     this.popupProjectCoordinate = null;
     this.popupResolution = null;
+  }
+
+  async locateProjectByCui(cui: string): Promise<boolean> {
+    const normalized = String(cui ?? '').trim();
+    if (!normalized) return false;
+
+    if (!this.hasLoaded()) {
+      try {
+        await this.load();
+      } catch {
+        return false;
+      }
+    }
+
+    const match = this.projects().find(
+      ({ project }) => String(project.codigoUnificado ?? '').trim() === normalized
+    );
+    if (!match) return false;
+
+    // Limpiar filtros si el proyecto objetivo estuviera oculto por un filtro previo
+    const isVisible = this.filteredProjects().includes(match);
+    if (!isVisible) {
+      this.filters.set({ depa: '', prov: '', dist: '', anio: '', nivelRiesgo: '', search: '' });
+    }
+
+    this.locateProject(match);
+    return true;
   }
 
   locateProject(positioned: PnsrPositionedProject): void {
