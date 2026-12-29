@@ -455,7 +455,7 @@ describe('PnsrMapService', () => {
     expect(popup.textContent).toContain('La Laguna');
     expect(popup.textContent).toContain('2150534');
     const carteraLink = popup.querySelector<HTMLAnchorElement>('a.pnsr-popup-cartera')!;
-    expect(carteraLink.getAttribute('href')).toBe('http://192.168.74.12/seguimiento/cartera?cui=2150534');
+    expect(carteraLink.getAttribute('href')).toBe('http://192.168.74.26/seguimiento/cartera?cui=2150534');
     expect(carteraLink.getAttribute('target')).toBe('_blank');
     const minimizeButton = popup.querySelector<HTMLButtonElement>('.pnsr-popup-minimize')!;
     const card = popup.querySelector('.pnsr-popup-card')!;

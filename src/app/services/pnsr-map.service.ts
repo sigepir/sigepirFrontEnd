@@ -58,7 +58,7 @@ export interface PnsrFilters {
 
 const PROJECT_SIGNAL_DURATION = 1800;
 const PROJECT_SIGNAL_FRAME_INTERVAL = 50;
-const CARTERA_BASE_URL = 'http://192.168.74.12/seguimiento/cartera';
+const CARTERA_BASE_URL = 'http://192.168.74.26/seguimiento/cartera';
 const POPUP_TAIL_HEIGHT = 8;
 const PROJECT_MARKER_RADIUS = 12;
 const FALLBACK_POPUP_HEIGHT = 360;
