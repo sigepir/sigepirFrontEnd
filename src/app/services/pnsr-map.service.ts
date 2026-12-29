@@ -429,7 +429,7 @@ export class PnsrMapService {
       ? `<div class="pnsr-popup-actions"><a class="pnsr-popup-cartera" href="${this.escape(carteraUrl)}" target="_blank" rel="noopener noreferrer">Ver en Seguimiento</a></div>`
       : '';
     const locationSource = positioned.locationSource === 'district-centroid'
-      ? '<dt>Georreferenciación</dt><dd>Centroide distrital (referencial)</dd>'
+      ? '<dt class="pnsr-popup-georef-label">Georreferenciación</dt><dd class="pnsr-popup-georef-value">Centroide distrital (referencial)</dd>'
       : '';
     this.popupElement.style.setProperty('--pnsr-accent', riskColor);
     this.popupElement.innerHTML = `

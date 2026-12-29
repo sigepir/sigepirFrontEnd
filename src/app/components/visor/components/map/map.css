@@ -133,6 +133,25 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+.pnsr-popup-card dt.pnsr-popup-georef-label,
+.pnsr-popup-card dd.pnsr-popup-georef-value {
+  margin-top: 7px;
+  border-top: 0;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 800;
+}
+.pnsr-popup-card dt.pnsr-popup-georef-label {
+  padding: 10px 10px 10px 12px;
+  border-radius: 9px 0 0 9px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.pnsr-popup-card dd.pnsr-popup-georef-value {
+  padding: 10px 12px 10px 10px;
+  border-radius: 0 9px 9px 0;
+  line-height: 1.35;
+}
 .pnsr-popup-risk {
   display: inline-flex;
   align-items: center;
