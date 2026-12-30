@@ -51,13 +51,6 @@ export class SspHeaderComponent {
   private readonly router = inject(Router);
   readonly config = INSTITUTIONAL_CONFIG;
 
-  readonly headerGreeting = computed<string>(() => {
-    const u = this.auth.currentUser();
-    if (u.rol === 'dir') return 'Bienvenido, Director';
-    const first = (u.nombre || 'Usuario').trim().split(/\s+/)[0];
-    return `Hola, ${first}`;
-  });
-
   readonly corteFormatted = computed<string>(() => {
     const raw = this.auth.fechaCorte();
     if (!raw || raw.length < 10) return raw || '—';

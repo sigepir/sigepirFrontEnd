@@ -43,7 +43,7 @@ const NIVLAB: Record<string, string> = {
   ALTA: 'Alto',
   MODERADA: 'Moderado',
   BAJA: 'Bajo',
-  sin: 'Sin riesgos',
+  sin: 'Sin riesgos registrados',
 };
 
 @Component({
@@ -344,7 +344,7 @@ export class ProyectosPageComponent {
       ).filter((a) => a.sev === 'Crítica').length;
       const riskLabel = lvl
         ? { CRÍTICO: 'Crítico', ALTA: 'Alta', MODERADA: 'Moderada', BAJA: 'Baja' }[lvl]
-        : 'Sin riesgos';
+        : 'Sin riesgos registrados';
       const riskColorVar = lvl
         ? {
             CRÍTICO: 'var(--color-risk-crit)',

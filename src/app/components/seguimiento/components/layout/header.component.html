@@ -38,66 +38,6 @@
     </a>
 
     <span class="hidden 2xl:block h-6 w-px bg-border-base shrink-0" aria-hidden="true"></span>
-    <span class="hidden 2xl:inline-block text-[13px] font-bold text-rojo-nacional whitespace-nowrap">
-      {{ headerGreeting() }}
-    </span>
-  </div>
-
-  <!-- ZONA CENTRO: Buscador protagonista con espacio equilibrado -->
-  <div
-    data-search-root
-    class="relative order-3 md:order-0 w-full md:flex-1 md:max-w-md lg:max-w-lg min-w-0"
-  >
-    <app-icon
-      name="search"
-      [size]="16"
-      class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
-    />
-    <input
-      type="search"
-      role="combobox"
-      aria-autocomplete="list"
-      aria-controls="global-search-results"
-      [attr.aria-expanded]="searchOpen()"
-      [attr.aria-activedescendant]="
-        activeIndex() >= 0 ? 'sres-item-' + activeIndex() : null
-      "
-      [value]="query()"
-      (input)="onQueryInput($event)"
-      (keydown)="onSearchKeydown($event)"
-      placeholder="Buscar proyecto, CUI, riesgo o compromiso…"
-      aria-label="Buscar en el sistema"
-      autocomplete="off"
-      class="w-full h-9.5 rounded-full border border-border-base bg-surface-bg py-1.5 pl-9.5 pr-4 text-[13px] text-gris-estructura transition-colors placeholder:text-ink-muted focus:border-azul-institucional focus:bg-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-institucional"
-    />
-
-    @if (searchOpen()) {
-      <div
-        id="global-search-results"
-        role="listbox"
-        class="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-90 overflow-y-auto rounded-xl border border-border-base bg-surface-card shadow-xl"
-      >
-        @for (item of filteredResults(); track item.kind + '-' + item.id; let idx = $index) {
-          <button
-            type="button"
-            role="option"
-            [id]="'sres-item-' + idx"
-            [attr.aria-selected]="activeIndex() === idx"
-            (click)="selectResult(item)"
-            class="flex w-full items-center gap-2.5 border-0 px-3.5 py-2.5 text-left text-[13px] text-gris-estructura transition-colors hover:bg-azul-soft cursor-pointer"
-            [class.bg-azul-soft]="activeIndex() === idx"
-          >
-            <app-icon [name]="item.icon" [size]="18" class="text-azul-institucional" />
-            <span class="min-w-0 flex-1">
-              <b class="block truncate">{{ item.title }}</b>
-              <span class="block truncate text-xs text-ink-muted">{{ item.subtitle }}</span>
-            </span>
-          </button>
-        } @empty {
-          <div class="p-6 text-center text-xs text-ink-muted">Sin resultados</div>
-        }
-      </div>
-    }
   </div>
 
   <!-- ZONA DERECHA: Chip único de Corte/SSP, Campana y Usuario alineados a h-9.5 -->
