@@ -38,13 +38,13 @@ export class AyudaMemoriaPreviewComponent {
       case 'F2F2F2':
         return 'bg-surface-bg';
       case 'C00000':
-        return 'bg-rojo-nacional';
+        return 'bg-risk-crit text-white';
       case 'ED7D31':
-        return 'bg-risk-mid-bg text-risk-mid-text';
+        return 'bg-rojo-nacional text-white';
       case 'FFC000':
         return 'bg-amarillo-progreso text-gris-estructura';
       case '70AD47':
-        return 'bg-risk-low-bg text-risk-low-text';
+        return 'bg-verde-eficiencia-dark text-white';
       default:
         return '';
     }

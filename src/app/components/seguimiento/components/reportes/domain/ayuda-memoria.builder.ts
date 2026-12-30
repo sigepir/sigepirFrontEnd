@@ -545,7 +545,7 @@ export function buildAmRiesgos(
         CH
       ),
       [
-        lv ? NC(lv, NIVM[lv].toUpperCase()) : C('SIN RIESGOS', { b: 1, jc: 'center' }),
+        lv ? NC(lv, NIVM[lv].toUpperCase()) : C('SIN RIESGOS REGISTRADOS', { b: 1, jc: 'center' }),
         C(String(ab.length), { b: 1, jc: 'center', sz: 22 }),
         C(String(mat.length), { b: 1, jc: 'center', sz: 22, c: mat.length ? 'C00000' : '' }),
         C(String(venc.length), { b: 1, jc: 'center', sz: 22, c: venc.length ? 'C00000' : '' }),
@@ -866,7 +866,7 @@ export function buildAmRiesgos(
   B.push({ k: 'tbl', w: WM, rows: mrows });
   B.push({
     k: 'note',
-    t: `Cortes vigentes: bajo hasta ${dc(params.cBaja, 3)} · moderado entre ambos · alto desde ${dc(params.cAlta, 3)} · crítico = alto y no mitigable (matriz OECE con decimales). [Por alinear con el lineamiento v0.3, que usa cortes por puntaje.]`,
+    t: `Cortes vigentes: bajo hasta ${dc(params.cBaja, 3)} · moderado entre ambos · alto desde ${dc(params.cAlta, 3)} · crítico = alto y no mitigable (matriz OECE con decimales).`,
   });
   B.push({
     k: 'foot',
@@ -963,7 +963,7 @@ export function buildExcelReportSpec(
           p.pim,
           p.dev,
           p.pim ? +((p.dev / p.pim) * 100).toFixed(1) : 0,
-          projectRiskLevel(p.cui, allRisks, params) || 'Sin riesgos',
+          projectRiskLevel(p.cui, allRisks, params) || 'Sin riesgos registrados',
           critAlerts,
           p.culm,
         ];

@@ -18,10 +18,10 @@ const COLOR_MUTED: Rgb = [91, 101, 117]; // #5b6575 (--color-ink-muted)
 const COLOR_BORDER: Rgb = [220, 227, 236]; // #dce3ec (--color-border-base)
 const COLOR_WHITE: Rgb = [255, 255, 255];
 const COLOR_AMARILLO: Rgb = [252, 186, 64]; // #fcba40 (--color-amarillo-progreso)
+const COLOR_RISK_CRIT: Rgb = [122, 7, 18]; // #7a0712 (--color-risk-crit)
 const COLOR_RISK_HIGH_TEXT: Rgb = [165, 12, 24]; // #a50c18
-const COLOR_RISK_MID_BG: Rgb = [255, 240, 207]; // #fff0cf
 const COLOR_RISK_MID_TEXT: Rgb = [122, 78, 0]; // #7a4e00
-const COLOR_RISK_LOW_BG: Rgb = [220, 242, 229]; // #dcf2e5
+const COLOR_VERDE_AA: Rgb = [29, 122, 74]; // #1d7a4a (--color-verde-eficiencia-dark)
 const COLOR_RISK_LOW_TEXT: Rgb = [20, 92, 56]; // #145c38
 
 function resolveFillRgb(fill?: string): Rgb | null {
@@ -36,26 +36,27 @@ function resolveFillRgb(fill?: string): Rgb | null {
     case 'F3F6FA':
       return COLOR_SURFACE_BG;
     case 'C00000':
+    case '7A0712':
+      return COLOR_RISK_CRIT;
+    case 'ED7D31':
     case 'DF1021':
       return COLOR_ROJO;
-    case 'ED7D31':
-    case 'FFF0CF':
-      return COLOR_RISK_MID_BG;
     case 'FFC000':
     case 'FCBA40':
       return COLOR_AMARILLO;
     case '70AD47':
-    case 'DCF2E5':
-      return COLOR_RISK_LOW_BG;
+    case '1D7A4A':
+      return COLOR_VERDE_AA;
     default:
       return null;
   }
 }
 
 function resolveTextRgb(color?: string, cellFill?: string): Rgb {
-  if (cellFill === 'ED7D31' || cellFill === 'FFF0CF') return COLOR_RISK_MID_TEXT;
+  if (cellFill === 'C00000' || cellFill === '7A0712' || cellFill === 'ED7D31' || cellFill === 'DF1021' || cellFill === '70AD47' || cellFill === '1D7A4A') {
+    return COLOR_WHITE;
+  }
   if (cellFill === 'FFC000' || cellFill === 'FCBA40') return COLOR_GRIS;
-  if (cellFill === '70AD47' || cellFill === 'DCF2E5') return COLOR_RISK_LOW_TEXT;
   switch (color) {
     case 'FFFFFF':
       return COLOR_WHITE;

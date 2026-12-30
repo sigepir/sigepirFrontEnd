@@ -27,22 +27,23 @@ function mapMvcsFill(fill?: string): string {
     case 'F2F2F2':
       return 'F3F6FA';
     case 'C00000':
-      return 'DF1021';
+      return '7A0712';
     case 'ED7D31':
-      return 'FFF0CF';
+      return 'DF1021';
     case 'FFC000':
       return 'FCBA40';
     case '70AD47':
-      return 'DCF2E5';
+      return '1D7A4A';
     default:
       return fill || '';
   }
 }
 
 function mapMvcsTextColor(color?: string, cellFill?: string): string {
-  if (cellFill === 'ED7D31' || cellFill === 'FFF0CF') return '7A4E00';
+  if (cellFill === 'C00000' || cellFill === '7A0712' || cellFill === 'ED7D31' || cellFill === 'DF1021' || cellFill === '70AD47' || cellFill === '1D7A4A') {
+    return 'FFFFFF';
+  }
   if (cellFill === 'FFC000' || cellFill === 'FCBA40') return '2B3341';
-  if (cellFill === '70AD47' || cellFill === 'DCF2E5') return '145C38';
   switch (color) {
     case '16365C':
       return '084F91';
