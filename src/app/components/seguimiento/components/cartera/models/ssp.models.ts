@@ -13,8 +13,11 @@ export type EtapaProyecto =
   | 'Ficha técnica'
   | 'Expediente técnico'
   | 'Ejecución de obra'
+  | 'Obra (expediente de saldo)'
+  | 'Obra (saldo)'
   | 'Destrabe'
-  | 'Cierre';
+  | 'Cierre'
+  | (string & {});
 
 export const ETAPAS_PROYECTO: readonly EtapaProyecto[] = [
   'Ficha técnica',

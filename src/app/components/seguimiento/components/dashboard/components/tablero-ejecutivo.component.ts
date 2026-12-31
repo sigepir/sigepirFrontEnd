@@ -305,13 +305,30 @@ export class TableroEjecutivoComponent {
   readonly cadenaValor = computed(() => {
     const projs = this.scopedProjects();
     const total = Math.max(1, projs.length);
-    const stages = [
-      { label: 'Ficha técnica', count: projs.filter((p) => p.etapa === 'Ficha técnica').length },
-      { label: 'Expediente técnico', count: projs.filter((p) => p.etapa === 'Expediente técnico').length },
-      { label: 'Ejecución de obra', count: projs.filter((p) => p.etapa === 'Ejecución de obra').length },
-      { label: 'Liquidación / Cierre', count: projs.filter((p) => /liquid|culmin/i.test(`${p.etapa} ${p.estado}`)).length },
+    const preferredOrder = [
+      'Ficha técnica',
+      'Expediente técnico',
+      'Ejecución de obra',
+      'Obra (expediente de saldo)',
+      'Obra (saldo)',
+      'Destrabe',
+      'Cierre',
     ];
-    return stages.map((s) => ({ ...s, pct: Math.round((s.count / total) * 100) }));
+    const counts = new Map<string, number>();
+    for (const p of projs) {
+      const label = (p.etapa || 'Sin etapa').trim();
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    const orderedKeys = [
+      ...preferredOrder.filter((k) => counts.has(k) || preferredOrder.indexOf(k) < 5),
+      ...Array.from(counts.keys())
+        .filter((k) => !preferredOrder.includes(k))
+        .sort((a, b) => a.localeCompare(b, 'es')),
+    ];
+    return orderedKeys.map((label) => {
+      const count = counts.get(label) ?? 0;
+      return { label, count, pct: Math.round((count / total) * 100) };
+    });
   });
 
   readonly dataQualityStats = computed(() => {

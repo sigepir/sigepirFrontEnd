@@ -121,24 +121,24 @@
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <h4 class="m-0 mb-2 text-[14px] font-bold">Situación</h4>
           <div class="text-[12px] leading-normal">
-            <span class="text-ink-muted">Modalidad:</span> <b>{{ p.mod }}</b> ·
-            <span class="text-ink-muted">Estado:</span> <b>{{ p.ssp?.estadoEjecucion || p.estado }}</b>
+            <span class="text-ink-muted mr-1">Modalidad:</span><b>{{ p.mod }}</b> ·
+            <span class="text-ink-muted ml-1 mr-1">Estado:</span><b>{{ p.ssp?.estadoEjecucion || p.estado }}</b>
             @if (p.ssp; as ssp) {
               <div class="mt-2 pt-2 border-t border-border-base grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2 text-[12px]">
                 @if (ssp.unidadEjecutora) {
-                  <div><span class="text-ink-muted">Unidad ejecutora:</span> <b>{{ ssp.unidadEjecutora }}</b></div>
+                  <div><span class="text-ink-muted mr-1">Unidad ejecutora:</span><b>{{ ssp.unidadEjecutora }}</b></div>
                 }
                 @if (ssp.centroPoblado) {
-                  <div><span class="text-ink-muted">Centro poblado:</span> <b>{{ ssp.centroPoblado }}</b></div>
+                  <div><span class="text-ink-muted mr-1">Centro poblado:</span><b>{{ ssp.centroPoblado }}</b></div>
                 }
                 @if (ssp.residenteObra) {
-                  <div><span class="text-ink-muted">Residente:</span> <b>{{ ssp.residenteObra }}</b></div>
+                  <div><span class="text-ink-muted mr-1">Residente:</span><b>{{ ssp.residenteObra }}</b></div>
                 }
                 @if (ssp.supervisorDesignado) {
-                  <div><span class="text-ink-muted">Supervisor:</span> <b>{{ ssp.supervisorDesignado }}</b></div>
+                  <div><span class="text-ink-muted mr-1">Supervisor:</span><b>{{ ssp.supervisorDesignado }}</b></div>
                 }
                 @if (ssp.monitores) {
-                  <div><span class="text-ink-muted">Monitores:</span> <b>{{ ssp.monitores }}</b></div>
+                  <div><span class="text-ink-muted mr-1">Monitores:</span><b>{{ ssp.monitores }}</b></div>
                 }
               </div>
               @if (ssp.estadoSituacional) {
