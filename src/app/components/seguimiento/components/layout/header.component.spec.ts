@@ -30,39 +30,20 @@ describe('SspHeaderComponent', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders search input, filters corpus, and closes dropdown on outside click', () => {
+  it('renders SIGEPIR institutional identity and alert badge without global search (S-02 / S-35)', () => {
     TestBed.configureTestingModule({
       imports: [SspHeaderComponent],
       providers: [provideRouter([])],
     });
 
     const fixture = TestBed.createComponent(SspHeaderComponent);
-    fixture.componentRef.setInput('searchCorpus', [
-      {
-        kind: 'proj',
-        id: '2451001',
-        title: 'Chota Rural',
-        subtitle: 'CUI 2451001 · Cajamarca',
-        icon: 'drop',
-      },
-    ]);
     fixture.componentRef.setInput('criticalAlertsCount', 3);
     fixture.detectChanges();
 
-    const comp = fixture.componentInstance;
-    const inputEl = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
-    expect(inputEl).toBeTruthy();
-
-    inputEl.value = 'Chota';
-    inputEl.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    expect(comp.searchOpen()).toBe(true);
-    expect(comp.filteredResults().length).toBe(1);
-
-    // Click outside search root dismisses dropdown
-    document.body.click();
-    fixture.detectChanges();
-    expect(comp.searchOpen()).toBe(false);
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('SIGEPIR');
+    expect(text).toContain('Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos');
+    expect(text).toContain('3');
+    expect(fixture.nativeElement.querySelector('input[type="search"]')).toBeNull();
   });
 });

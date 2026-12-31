@@ -20,7 +20,8 @@ export const INSTITUTIONAL_CONFIG = {
   systemAcronym: 'SIGEPIR',
   systemTitle:
     'SIGEPIR — Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos',
-  systemHeaderSubtitle: 'SIGEPIR · Seguimiento de Proyectos y Riesgos',
+  systemHeaderSubtitle:
+    'Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos',
   storagePrefix: 'pnsr-sigepir-',
   storageSchemaVersion: '1',
   demoMode: false,

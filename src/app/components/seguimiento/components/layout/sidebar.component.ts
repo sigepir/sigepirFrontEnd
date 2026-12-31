@@ -129,9 +129,9 @@ export class SspSidebarComponent {
       for (const item of sorted) {
         let ruta = item.ruta;
         let label = item.etiqueta;
-        if (ruta.includes('priorizados')) {
+        if (ruta.includes('priorizados') || ruta.endsWith('/vmcs')) {
           ruta = '/seguimiento/vmcs';
-          label = 'Compromisos ante el VMCS';
+          label = 'Compromisos VMCS';
         } else if (isReg && ruta.includes('cartera')) {
           label = 'Proyectos de mi unidad';
         } else if (isReg && ruta.includes('avance-semanal')) {
@@ -140,10 +140,14 @@ export class SspSidebarComponent {
           label = isCoord ? 'Riesgos de mi unidad' : 'Mis riesgos';
         } else if (isReg && ruta.includes('alertas')) {
           label = isCoord ? 'Alertas de mi unidad' : 'Mis alertas';
-        } else if (isReg && ruta.includes('compromisos')) {
-          label = isCoord ? 'Compromisos de mi unidad' : 'Mis compromisos';
+        } else if (ruta.includes('compromisos')) {
+          label = isReg
+            ? isCoord
+              ? 'Compromisos de mi unidad'
+              : 'Mis compromisos'
+            : 'Compromisos del proyecto';
         } else if (ruta.endsWith('/equipo')) {
-          label = isCoord || this.auth.isJefe() ? 'Mi equipo' : 'Equipos y asignación';
+          label = isCoord || this.auth.isJefe() ? 'Mi equipo' : 'Equipo y asignación';
         }
 
         const normalizedPath = ruta.replace(/\/+$/, '');
@@ -202,7 +206,7 @@ export class SspSidebarComponent {
       const list = grouped.get(gestTitle) ?? [];
       list.push({
         path: '/seguimiento/equipo',
-        label: isCoord || this.auth.isJefe() ? 'Mi equipo' : 'Equipos y asignación',
+        label: isCoord || this.auth.isJefe() ? 'Mi equipo' : 'Equipo y asignación',
         icon: 'people',
         badgeType: 'equipo',
       });

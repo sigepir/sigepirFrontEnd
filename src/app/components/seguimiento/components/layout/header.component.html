@@ -27,12 +27,15 @@
         class="h-7 w-auto object-contain shrink-0"
       />
       <span class="hidden sm:block h-7 w-px bg-border-base shrink-0" aria-hidden="true"></span>
-      <div class="hidden sm:block">
-        <div class="text-[10.5px] font-semibold uppercase tracking-[.05em] leading-tight text-ink-muted">
-          {{ config.programShortName }}
+      <div class="hidden sm:block min-w-0">
+        <div class="text-[13px] leading-tight font-extrabold tracking-[.02em] text-gris-estructura">
+          {{ config.systemAcronym }}
         </div>
-        <div class="text-[13px] leading-tight font-bold whitespace-nowrap text-gris-estructura">
-          Seguimiento de Proyectos
+        <div
+          class="text-[10.5px] leading-tight font-medium text-ink-muted max-w-[260px] lg:max-w-[380px] truncate"
+          title="Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos"
+        >
+          Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos
         </div>
       </div>
     </a>

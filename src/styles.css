@@ -27,15 +27,19 @@
   --color-border-base: #dce3ec;
   --color-border-strong: #c9d3df;
 
-  /* Semáforo de riesgos (unificado) */
+  /* Semáforo de riesgos (unificado + 4 niveles sólidos S-14 / S-59) */
   --color-risk-crit: #7a0712;
+  --color-risk-crit-solid: #df1021;
   --color-risk-high: #df1021;
+  --color-risk-high-solid: #f28c28;
   --color-risk-high-bg: #fde3e5;
   --color-risk-high-text: #a50c18;
   --color-risk-mid: #e9a21f;
+  --color-risk-mid-solid: #fcba40;
   --color-risk-mid-bg: #fff0cf;
   --color-risk-mid-text: #7a4e00;
   --color-risk-low: #1d7a4a;
+  --color-risk-low-solid: #1e8e3e;
   --color-risk-low-bg: #dcf2e5;
   --color-risk-low-text: #145c38;
   --color-risk-none: #5b6575;

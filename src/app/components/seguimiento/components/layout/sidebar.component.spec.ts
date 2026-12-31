@@ -39,6 +39,8 @@ describe('SspSidebarComponent', () => {
     });
 
     const auth = TestBed.inject(SspAuthService);
+    const layout = TestBed.inject(LayoutStore);
+    layout.setNavMode('fijo');
     const fixture = TestBed.createComponent(SspSidebarComponent);
 
     auth.applySessionUser(

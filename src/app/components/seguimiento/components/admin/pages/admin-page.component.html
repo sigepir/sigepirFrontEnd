@@ -363,7 +363,7 @@
             (change)="updateUserField('unidadCodigo', $event)"
           >
             @for (u of unidadesCodigos; track u.codigo) {
-              <option [value]="u.codigo">{{ u.label }}</option>
+              <option [value]="u.codigo" [selected]="u.codigo === d.unidadCodigo">{{ u.label }}</option>
             }
           </select>
         </label>
@@ -477,7 +477,7 @@
             (change)="updateRoleField('alcanceDefecto', $event)"
           >
             @for (a of alcances; track a) {
-              <option [value]="a">{{ a === 'TODO' ? 'Nacional (toda la cartera)' : a }}</option>
+              <option [value]="a" [selected]="a === r.alcanceDefecto">{{ a === 'TODO' ? 'Nacional (toda la cartera)' : a }}</option>
             }
           </select>
         </label>
@@ -489,7 +489,7 @@
             (change)="updateRoleField('codigoFront', $event)"
           >
             @for (p of perfilesFront; track p.codigo) {
-              <option [value]="p.codigo">{{ p.label }}</option>
+              <option [value]="p.codigo" [selected]="p.codigo === r.codigoFront">{{ p.label }}</option>
             }
           </select>
         </label>

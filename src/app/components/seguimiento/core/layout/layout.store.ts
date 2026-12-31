@@ -24,7 +24,7 @@ export class LayoutStore {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly navMode = signal<NavMode>(
-    this.storage.get<NavMode>('navm', 'fijo'),
+    this.storage.get<NavMode>('navm', 'iconos'),
   );
   readonly navPeek = signal<boolean>(false);
   readonly activePopover = signal<ActivePopover>(null);
