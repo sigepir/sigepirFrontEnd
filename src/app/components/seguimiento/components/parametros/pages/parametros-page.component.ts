@@ -235,11 +235,10 @@ export class ParametrosPageComponent {
 
   readonly params = this.store.parametros;
   readonly unidadesDinamicas = computed<readonly UnidadOperativa[]>(() => {
-    const allowed = new Set<string>(UNIDADES_OPERATIVAS);
     const dynamic = this.catalogos
       .unidadesOrganicas()
-      .map((u) => u.codigo.toUpperCase())
-      .filter((code): code is UnidadOperativa => allowed.has(code));
+      .filter((u) => (u.tipoUnidadCodigo || '').toUpperCase() === 'OPERATIVA')
+      .map((u) => (u.sigla || u.codigo).trim() as UnidadOperativa);
     return dynamic.length > 0 ? dynamic : UNIDADES_OPERATIVAS;
   });
 

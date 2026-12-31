@@ -194,7 +194,7 @@
           (change)="onFilterEvent('sort', $event)"
         >
           @for (opt of sortOptions; track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
+            <option [value]="opt.value" [selected]="opt.value === filters().sort">{{ opt.label }}</option>
           }
         </select>
       </label>

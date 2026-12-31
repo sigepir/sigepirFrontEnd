@@ -223,12 +223,8 @@ export class SspAuthService {
   }
 
   private normalizeArea(raw: string): AreaUsuario {
-    const up = (raw || '').trim().toUpperCase();
-    if (up === 'AMAZONIA_RURAL' || up === 'AMAZONÍA RURAL') return 'AMAZONÍA RURAL';
-    if (up === 'PIASAR') return 'PIASAR';
-    if (up === 'UPP') return 'UPP';
-    if (up === 'DE') return 'DE';
-    return 'UTP';
+    const trimmed = (raw || '').trim();
+    return (trimmed || 'UTP') as AreaUsuario;
   }
 
   /**

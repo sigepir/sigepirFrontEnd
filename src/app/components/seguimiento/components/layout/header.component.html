@@ -1,8 +1,8 @@
 <header
   class="no-print sticky top-0 z-30 flex h-auto md:h-16 flex-wrap md:flex-nowrap items-center justify-between gap-2.5 lg:gap-4 border-b border-border-base bg-surface-card/98 px-3 sm:px-5 py-2 md:py-0 font-dm-sans backdrop-blur-xs"
 >
-  <!-- ZONA IZQUIERDA: Menú + Marca + Saludo limpio -->
-  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
+  <!-- ZONA IZQUIERDA: Menú + Marca -->
+  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
     <button
       type="button"
       (click)="layout.setNavPeek(!layout.navPeek())"
@@ -17,7 +17,7 @@
 
     <a
       routerLink="/seguimiento/dashboard"
-      class="flex shrink-0 items-center gap-2.5 no-underline text-gris-estructura"
+      class="flex min-w-0 items-center gap-2.5 no-underline text-gris-estructura"
     >
       <img
         src="assets/images/logo_mvcs.png"
@@ -32,15 +32,13 @@
           {{ config.systemAcronym }}
         </div>
         <div
-          class="text-[10.5px] leading-tight font-medium text-ink-muted max-w-[260px] lg:max-w-[380px] truncate"
+          class="text-[10.5px] leading-tight font-medium text-ink-muted whitespace-normal xl:whitespace-nowrap"
           title="Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos"
         >
           Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos
         </div>
       </div>
     </a>
-
-    <span class="hidden 2xl:block h-6 w-px bg-border-base shrink-0" aria-hidden="true"></span>
   </div>
 
   <!-- ZONA DERECHA: Chip único de Corte/SSP, Campana y Usuario alineados a h-9.5 -->

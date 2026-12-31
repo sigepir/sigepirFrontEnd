@@ -341,7 +341,7 @@
             (change)="onUpdateCalField('semA', $event)"
           >
             @for (d of diasSemanaOptions; track d.value) {
-              <option [value]="d.value">{{ d.label }}</option>
+              <option [value]="d.value" [selected]="d.value === v12.calendario().semA">{{ d.label }}</option>
             }
           </select>
           <span>a las</span>
@@ -362,7 +362,7 @@
             (change)="onUpdateCalField('semV', $event)"
           >
             @for (d of diasSemanaOptions; track d.value) {
-              <option [value]="d.value">{{ d.label }}</option>
+              <option [value]="d.value" [selected]="d.value === v12.calendario().semV">{{ d.label }}</option>
             }
           </select>
           <span>a las</span>
