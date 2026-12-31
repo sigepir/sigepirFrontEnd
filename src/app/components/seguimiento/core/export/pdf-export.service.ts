@@ -17,11 +17,12 @@ const COLOR_GRIS: Rgb = [43, 51, 65]; // #2b3341 (--color-gris-estructura)
 const COLOR_MUTED: Rgb = [91, 101, 117]; // #5b6575 (--color-ink-muted)
 const COLOR_BORDER: Rgb = [220, 227, 236]; // #dce3ec (--color-border-base)
 const COLOR_WHITE: Rgb = [255, 255, 255];
-const COLOR_AMARILLO: Rgb = [252, 186, 64]; // #fcba40 (--color-amarillo-progreso)
-const COLOR_RISK_CRIT: Rgb = [122, 7, 18]; // #7a0712 (--color-risk-crit)
+const COLOR_AMARILLO: Rgb = [252, 186, 64]; // #fcba40 (Moderado S-14)
+const COLOR_NARANJA: Rgb = [242, 140, 40]; // #f28c28 (Alto S-14)
+const COLOR_RISK_CRIT: Rgb = [223, 16, 33]; // #df1021 (Crítico S-14)
 const COLOR_RISK_HIGH_TEXT: Rgb = [165, 12, 24]; // #a50c18
 const COLOR_RISK_MID_TEXT: Rgb = [122, 78, 0]; // #7a4e00
-const COLOR_VERDE_AA: Rgb = [29, 122, 74]; // #1d7a4a (--color-verde-eficiencia-dark)
+const COLOR_VERDE_S14: Rgb = [30, 142, 62]; // #1e8e3e (Bajo S-14)
 const COLOR_RISK_LOW_TEXT: Rgb = [20, 92, 56]; // #145c38
 
 function resolveFillRgb(fill?: string): Rgb | null {
@@ -35,45 +36,52 @@ function resolveFillRgb(fill?: string): Rgb | null {
     case 'F2F2F2':
     case 'F3F6FA':
       return COLOR_SURFACE_BG;
+    case 'DF1021':
     case 'C00000':
     case '7A0712':
       return COLOR_RISK_CRIT;
+    case 'F28C28':
     case 'ED7D31':
-    case 'DF1021':
-      return COLOR_ROJO;
-    case 'FFC000':
+      return COLOR_NARANJA;
     case 'FCBA40':
+    case 'FFC000':
       return COLOR_AMARILLO;
+    case '1E8E3E':
     case '70AD47':
     case '1D7A4A':
-      return COLOR_VERDE_AA;
+      return COLOR_VERDE_S14;
     default:
       return null;
   }
 }
 
 function resolveTextRgb(color?: string, cellFill?: string): Rgb {
-  if (cellFill === 'C00000' || cellFill === '7A0712' || cellFill === 'ED7D31' || cellFill === 'DF1021' || cellFill === '70AD47' || cellFill === '1D7A4A') {
+  if (cellFill === 'DF1021' || cellFill === 'C00000' || cellFill === '7A0712' || cellFill === '1E8E3E' || cellFill === '70AD47' || cellFill === '1D7A4A') {
     return COLOR_WHITE;
   }
-  if (cellFill === 'FFC000' || cellFill === 'FCBA40') return COLOR_GRIS;
+  if (cellFill === 'FCBA40' || cellFill === 'FFC000' || cellFill === 'F28C28' || cellFill === 'ED7D31') {
+    return COLOR_GRIS;
+  }
   switch (color) {
     case 'FFFFFF':
       return COLOR_WHITE;
+    case '2B3341':
+      return COLOR_GRIS;
     case '16365C':
     case '084F91':
       return COLOR_AZUL_DARK;
     case 'C00000':
     case 'DF1021':
       return COLOR_ROJO;
+    case 'B45309':
     case 'C55A11':
     case 'A50C18':
       return COLOR_RISK_HIGH_TEXT;
-    case '9C6500':
     case '7A4E00':
+    case '9C6500':
       return COLOR_RISK_MID_TEXT;
-    case '3B6E22':
     case '145C38':
+    case '3B6E22':
       return COLOR_RISK_LOW_TEXT;
     case '5B6575':
       return COLOR_MUTED;
@@ -308,7 +316,16 @@ export async function buildPdfBlob(
     }
   }
 
-  // Pie institucional en todas las páginas
+  // Pie institucional en todas las páginas con fecha y hora de descarga (S-15)
+  const downloadStamp = new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
   const totalPages = pdf.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     pdf.setPage(p);
@@ -320,8 +337,8 @@ export async function buildPdfBlob(
     pdf.setFontSize(7.2);
     pdf.setTextColor(...COLOR_MUTED);
     const leftFooter = verificationCode
-      ? `SIGEPIR — PNSR · MVCS · Código de verificación: ${verificationCode}`
-      : 'SIGEPIR — Programa Nacional de Saneamiento Rural (PNSR) · MVCS';
+      ? `SIGEPIR — PNSR · MVCS · Descargado: ${downloadStamp} · Verificación: ${verificationCode}`
+      : `SIGEPIR — Programa Nacional de Saneamiento Rural (PNSR) · MVCS · Descargado: ${downloadStamp}`;
     pdf.text(leftFooter, marginX, pageH - 8.2);
 
     const pageLabel = `Página ${p} de ${totalPages}`;

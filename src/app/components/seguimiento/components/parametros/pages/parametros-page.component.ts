@@ -318,19 +318,24 @@ export class ParametrosPageComponent {
       });
   }
 
-  onUpdateCutoff(key: 'cBaja' | 'cAlta', event: Event): void {
+  onUpdateCutoff(key: 'cBaja' | 'cAlta' | 'cCrit', event: Event): void {
     const val = parseFloat((event.target as HTMLInputElement).value);
     if (isNaN(val) || val <= 0 || val >= 1) {
       this.layout.showToast('El umbral de corte debe ser mayor a 0 y menor a 1', 'warning');
       return;
     }
     const curr = this.params();
+    const curCrit = curr.cCrit ?? 0.28;
     if (key === 'cBaja' && val >= curr.cAlta) {
       this.layout.showToast('El corte Baja debe ser menor al corte Alta', 'warning');
       return;
     }
-    if (key === 'cAlta' && val <= curr.cBaja) {
-      this.layout.showToast('El corte Alta debe ser mayor al corte Baja', 'warning');
+    if (key === 'cAlta' && (val <= curr.cBaja || val >= curCrit)) {
+      this.layout.showToast('El corte Alta debe estar entre Baja y Crítico', 'warning');
+      return;
+    }
+    if (key === 'cCrit' && val <= curr.cAlta) {
+      this.layout.showToast('El corte Crítico debe ser mayor al corte Alta', 'warning');
       return;
     }
     this.store

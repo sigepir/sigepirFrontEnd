@@ -37,14 +37,18 @@ export class AyudaMemoriaPreviewComponent {
         return 'bg-azul-soft';
       case 'F2F2F2':
         return 'bg-surface-bg';
+      case 'DF1021':
       case 'C00000':
-        return 'bg-risk-crit text-white';
+        return 'bg-risk-crit-solid text-white';
+      case 'F28C28':
       case 'ED7D31':
-        return 'bg-rojo-nacional text-white';
+        return 'bg-risk-high-solid text-gris-estructura';
+      case 'FCBA40':
       case 'FFC000':
-        return 'bg-amarillo-progreso text-gris-estructura';
+        return 'bg-risk-mid-solid text-gris-estructura';
+      case '1E8E3E':
       case '70AD47':
-        return 'bg-verde-eficiencia-dark text-white';
+        return 'bg-risk-low-solid text-white';
       default:
         return '';
     }
@@ -54,14 +58,20 @@ export class AyudaMemoriaPreviewComponent {
     switch (color) {
       case 'FFFFFF':
         return 'text-white';
+      case '2B3341':
+        return 'text-gris-estructura';
       case '16365C':
         return 'text-azul-institucional-dark';
+      case 'DF1021':
       case 'C00000':
         return 'text-rojo-nacional';
+      case 'B45309':
       case 'C55A11':
-        return 'text-risk-high-text';
+        return 'text-risk-mid-text';
+      case '7A4E00':
       case '9C6500':
         return 'text-risk-mid-text';
+      case '145C38':
       case '3B6E22':
         return 'text-risk-low-text';
       case '5B6575':

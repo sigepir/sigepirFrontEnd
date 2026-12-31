@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
   ImpactoLabel,
-  NivelRiesgoBase,
+  NivelRiesgo,
   ParametrosSsp,
   ProbabilidadLabel,
   RiesgoSsp,
 } from '../../cartera/models/ssp.models';
 import {
   IMPACTO_LABELS,
-  nivelFromScore,
+  nivel4FromScore,
   PROBABILIDAD_LABELS,
 } from '../../riesgos/domain/risk.rules';
 
@@ -43,7 +43,7 @@ export class RiskMatrixComponent {
       p,
       cells: this.impactoLabels.map((i) => {
         const score = +(pr.P[p] * pr.I[i]).toFixed(3);
-        const nivel = nivelFromScore(score, pr);
+        const nivel = nivel4FromScore(score, pr);
         const count = list.filter((r) => r.p === p && r.i === i).length;
         const selected = !!sel && sel.p === p && sel.i === i;
         return { i, score, nivel, count, selected };
@@ -56,14 +56,16 @@ export class RiskMatrixComponent {
     this.cellSelect.emit({ p, i });
   }
 
-  getCellColorClass(nivel: NivelRiesgoBase): string {
+  getCellColorClass(nivel: NivelRiesgo): string {
     switch (nivel) {
+      case 'CRÍTICO':
+        return 'bg-risk-crit-solid text-white border-risk-crit-solid';
       case 'ALTA':
-        return 'bg-risk-high-bg text-risk-high-text border-rojo-nacional/30';
+        return 'bg-risk-high-solid text-gris-estructura border-risk-high-solid';
       case 'MODERADA':
-        return 'bg-risk-mid-bg text-risk-mid-text border-risk-mid/40';
+        return 'bg-risk-mid-solid text-gris-estructura border-risk-mid-solid';
       case 'BAJA':
-        return 'bg-risk-low-bg text-risk-low-text border-verde-eficiencia/35';
+        return 'bg-risk-low-solid text-white border-risk-low-solid';
     }
   }
 }

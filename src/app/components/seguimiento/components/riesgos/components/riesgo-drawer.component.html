@@ -27,7 +27,7 @@
             class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
             [class]="getRiskBadgeClass(currentLevel())"
           >
-            {{ currentLevel() }}
+            {{ getRiskLevelDisplay(currentLevel()).toUpperCase() }}
           </span>
           <span
             class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-surface-subtle text-ink-muted"
@@ -469,10 +469,10 @@
 
             <div
               class="rounded-xl p-4 flex flex-col gap-1 items-start"
-              [class]="getResultBoxClass(currentBaseNivel())"
+              [class]="getResultBoxClass(currentLevel())"
             >
               <div class="text-[12px] font-bold">RESULTADO</div>
-              <div class="text-[30px] font-bold">{{ currentLevel() }}</div>
+              <div class="text-[30px] font-bold">{{ getRiskLevelDisplay(currentLevel()) }}</div>
               <div class="flex-1 min-w-0">Puntaje {{ currentScore().toFixed(3) }}</div>
               <div class="text-[12px] mt-1">
                 @if (currentLevel() === 'CRÍTICO') {
@@ -526,13 +526,20 @@
 
             <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
               Responsable del riesgo
-              <input
-                type="text"
+              <select
                 class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
                 [value]="r.resp"
                 [disabled]="readOnly()"
-                (input)="updateFieldFromEvent('resp', $event)"
-              />
+                (change)="updateFieldFromEvent('resp', $event)"
+              >
+                <option value="">Selecciona responsable…</option>
+                @if (isCustomResponsible(r.resp)) {
+                  <option [value]="r.resp">{{ r.resp }}</option>
+                }
+                @for (u of unitResponsibleOptions(); track u.value) {
+                  <option [value]="u.value">{{ u.label }}</option>
+                }
+              </select>
             </label>
 
             <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
@@ -554,7 +561,7 @@
                 [disabled]="readOnly()"
                 (change)="updateFieldFromEvent('estado', $event)"
               >
-                @for (es of estadosRiesgoList; track es) {
+                @for (es of availableEstadosRiesgo(); track es) {
                   <option [value]="es">{{ es }}</option>
                 }
               </select>
@@ -599,13 +606,20 @@
                     class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted"
                   >
                     Responsable
-                    <input
-                      type="text"
+                    <select
                       class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
                       [value]="a.r"
                       [disabled]="readOnly()"
-                      (input)="updateActionFromEvent($index, 'r', $event)"
-                    />
+                      (change)="updateActionFromEvent($index, 'r', $event)"
+                    >
+                      <option value="">Selecciona responsable…</option>
+                      @if (isCustomResponsible(a.r)) {
+                        <option [value]="a.r">{{ a.r }}</option>
+                      }
+                      @for (u of unitResponsibleOptions(); track u.value) {
+                        <option [value]="u.value">{{ u.label }}</option>
+                      }
+                    </select>
                   </label>
 
                   <label
@@ -622,62 +636,77 @@
                   </label>
                 </div>
 
-                <div class="flex gap-3.5 items-center flex-wrap">
-                  <label class="text-[12px] text-ink-muted flex items-center gap-2 font-semibold">
-                    Avance
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="10"
-                      class="accent-azul-institucional"
-                      [value]="a.av"
-                      [disabled]="readOnly() || a.est === 'Atendida'"
-                      (change)="onActionProgressChange($index, $event)"
-                    />
-                    <b>{{ a.av }} %</b>
-                  </label>
+                @if (r.id) {
+                  <div class="flex gap-3.5 items-center flex-wrap">
+                    <label class="text-[12px] text-ink-muted flex items-center gap-2 font-semibold">
+                      Avance
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="10"
+                        class="accent-azul-institucional"
+                        [value]="a.av"
+                        [disabled]="readOnly() || a.est === 'Atendida'"
+                        (change)="onActionProgressChange($index, $event)"
+                      />
+                      <b>{{ a.av }} %</b>
+                    </label>
 
-                  <span
-                    class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold"
-                    [class]="
-                      a.est === 'Atendida'
-                        ? 'bg-risk-low-bg text-risk-low-text'
-                        : a.est === 'En curso'
-                          ? 'bg-azul-soft text-azul-institucional-dark'
-                          : 'bg-surface-subtle text-ink-muted'
-                    "
-                  >
-                    {{ a.est.toUpperCase() }}
-                  </span>
-
-                  @if (isActionExpired(a)) {
                     <span
-                      class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold bg-risk-high-bg text-risk-high-text"
+                      class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold"
+                      [class]="
+                        a.est === 'Atendida'
+                          ? 'bg-risk-low-bg text-risk-low-text'
+                          : a.est === 'En curso'
+                            ? 'bg-azul-soft text-azul-institucional-dark'
+                            : 'bg-surface-subtle text-ink-muted'
+                      "
                     >
-                      VENCIDA
+                      {{ a.est.toUpperCase() }}
                     </span>
-                  }
 
-                  <span class="ml-auto flex gap-2 items-center">
-                    @if (a.ev) {
-                      <span class="text-[12px] inline-flex items-center gap-1">
-                        <app-icon name="check" [size]="15" />
-                        <b>{{ a.ev }}</b>
-                      </span>
-                    } @else if (!readOnly()) {
-                      <label
-                        class="btn-primario btn-chico"
+                    @if (isActionExpired(a)) {
+                      <span
+                        class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold bg-risk-high-bg text-risk-high-text"
                       >
-                        Cargar evidencia y marcar atendida
-                        <input
-                          type="file"
-                          accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.zip,.txt"
-                          class="hidden"
-                          (change)="onActionEvidenceSelected($index, $event)"
-                        />
-                      </label>
+                        VENCIDA
+                      </span>
                     }
+
+                    <span class="ml-auto flex gap-2 items-center">
+                      @if (a.ev) {
+                        <span class="text-[12px] inline-flex items-center gap-1">
+                          <app-icon name="check" [size]="15" />
+                          <b>{{ a.ev }}</b>
+                        </span>
+                      } @else if (!readOnly()) {
+                        <label
+                          class="btn-primario btn-chico"
+                        >
+                          Cargar evidencia y marcar atendida
+                          <input
+                            type="file"
+                            accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.zip,.txt"
+                            class="hidden"
+                            (change)="onActionEvidenceSelected($index, $event)"
+                          />
+                        </label>
+                      }
+                      @if (!readOnly()) {
+                        <button
+                          type="button"
+                          class="btn-primario btn-texto btn-chico"
+                          (click)="removeAction($index)"
+                        >
+                          Quitar
+                        </button>
+                      }
+                    </span>
+                  </div>
+                } @else {
+                  <div class="flex items-center justify-between gap-2 text-[11.5px] text-ink-muted">
+                    <span>El avance y la evidencia se registran luego de guardar el riesgo.</span>
                     @if (!readOnly()) {
                       <button
                         type="button"
@@ -687,8 +716,8 @@
                         Quitar
                       </button>
                     }
-                  </span>
-                </div>
+                  </div>
+                }
               </div>
             }
           }

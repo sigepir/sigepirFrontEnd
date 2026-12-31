@@ -88,12 +88,18 @@ describe('risk.rules', () => {
     expect(nivelFromScore(modScore, DEFAULT_OECE_PARAMS)).toBe('MODERADA');
   });
 
-  it('identifies CRÍTICO when ALTA and not mitigable', () => {
-    const critRisk = { p: 'Alta' as const, i: 'Muy Alto' as const, mitigable: false };
-    expect(isCritRisk(critRisk, DEFAULT_OECE_PARAMS)).toBe(true);
-    expect(lvlOfRisk(critRisk, DEFAULT_OECE_PARAMS)).toBe('CRÍTICO');
+  it('identifies CRÍTICO by score > 0.280 (S-59) or when ALTA and not mitigable', () => {
+    const topCell = { p: 'Muy Alta' as const, i: 'Muy Alto' as const, mitigable: true };
+    expect(scoreRisk(topCell, DEFAULT_OECE_PARAMS)).toBe(0.72);
+    expect(isCritRisk(topCell, DEFAULT_OECE_PARAMS)).toBe(true);
+    expect(lvlOfRisk(topCell, DEFAULT_OECE_PARAMS)).toBe('CRÍTICO');
 
-    const mitigableHigh = { p: 'Alta' as const, i: 'Muy Alto' as const, mitigable: true };
+    const critNonMit = { p: 'Alta' as const, i: 'Alto' as const, mitigable: false };
+    expect(isCritRisk(critNonMit, DEFAULT_OECE_PARAMS)).toBe(true);
+    expect(lvlOfRisk(critNonMit, DEFAULT_OECE_PARAMS)).toBe('CRÍTICO');
+
+    const mitigableHigh = { p: 'Alta' as const, i: 'Alto' as const, mitigable: true };
+    expect(scoreRisk(mitigableHigh, DEFAULT_OECE_PARAMS)).toBe(0.28);
     expect(isCritRisk(mitigableHigh, DEFAULT_OECE_PARAMS)).toBe(false);
     expect(lvlOfRisk(mitigableHigh, DEFAULT_OECE_PARAMS)).toBe('ALTA');
   });

@@ -11,6 +11,7 @@ import {
 import { finalize } from 'rxjs';
 import { CatalogosStore } from '../../../core/api/catalogos.store';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
+import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import {
@@ -57,6 +58,7 @@ export class RiesgoDrawerComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  private readonly v25 = inject(SspV25FeaturesService);
   private readonly archivoService = inject(SspArchivoService);
   private readonly catalogos = inject(CatalogosStore);
 
@@ -97,6 +99,39 @@ export class RiesgoDrawerComponent {
     'Materializado',
     'Cerrado',
   ];
+
+  /** Al crear un riesgo nuevo solo se permite Identificado o En tratamiento (S-61). */
+  readonly availableEstadosRiesgo = computed<readonly EstadoRiesgo[]>(() => {
+    const r = this.draft();
+    if (!r || !r.id) {
+      return ['Identificado', 'En tratamiento'];
+    }
+    return this.estadosRiesgoList;
+  });
+
+  /** Lista de responsables de la unidad del proyecto para selectores (S-60). */
+  readonly unitResponsibleOptions = computed<Array<{ value: string; label: string }>>(() => {
+    const p = this.project();
+    const team = this.v25.teamUsers();
+    const me = this.auth.currentUser();
+    const list =
+      team.length > 0
+        ? team
+        : [{ id: me.id, nombre: me.nombre, cargo: me.cargo, area: me.area }];
+    const unitUsers = p ? list.filter((u) => u.area === p.uo) : list;
+    const source = unitUsers.length > 0 ? unitUsers : list;
+    return source
+      .map((u) => ({
+        value: u.nombre,
+        label: u.cargo ? `${u.nombre} — ${u.cargo}` : u.nombre,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es'));
+  });
+
+  isCustomResponsible(name: string | undefined | null): boolean {
+    if (!name) return false;
+    return !this.unitResponsibleOptions().some((u) => u.value === name);
+  }
 
   private lastLoadedRiskId: string | null = null;
 
@@ -330,27 +365,42 @@ export class RiesgoDrawerComponent {
     return a.est !== 'Atendida' && !!a.f && diffDays(a.f, this.auth.fechaCorte()) < 0;
   }
 
-  getRiskBadgeClass(level: NivelRiesgo): string {
+  getRiskLevelDisplay(level: NivelRiesgo): string {
     switch (level) {
       case 'CRÍTICO':
-        return 'bg-risk-crit text-white';
+        return 'Crítico';
       case 'ALTA':
-        return 'bg-risk-high-bg text-risk-high-text';
+        return 'Alto';
       case 'MODERADA':
-        return 'bg-risk-mid-bg text-risk-mid-text';
+        return 'Moderado';
       case 'BAJA':
-        return 'bg-risk-low-bg text-risk-low-text';
+        return 'Bajo';
     }
   }
 
-  getResultBoxClass(nivel: 'ALTA' | 'MODERADA' | 'BAJA'): string {
-    switch (nivel) {
+  getRiskBadgeClass(level: NivelRiesgo): string {
+    switch (level) {
+      case 'CRÍTICO':
+        return 'bg-risk-crit-solid text-white';
       case 'ALTA':
-        return 'bg-risk-high-bg text-risk-high-text';
+        return 'bg-risk-high-solid text-gris-estructura';
       case 'MODERADA':
-        return 'bg-risk-mid-bg text-risk-mid-text';
+        return 'bg-risk-mid-solid text-gris-estructura';
       case 'BAJA':
-        return 'bg-risk-low-bg text-risk-low-text';
+        return 'bg-risk-low-solid text-white';
+    }
+  }
+
+  getResultBoxClass(level: NivelRiesgo): string {
+    switch (level) {
+      case 'CRÍTICO':
+        return 'bg-risk-crit-solid text-white';
+      case 'ALTA':
+        return 'bg-risk-high-solid text-gris-estructura';
+      case 'MODERADA':
+        return 'bg-risk-mid-solid text-gris-estructura';
+      case 'BAJA':
+        return 'bg-risk-low-solid text-white';
     }
   }
 

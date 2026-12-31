@@ -32,17 +32,29 @@ export function scoreRisk(
   return +(params.P[r.p] * params.I[r.i]).toFixed(3);
 }
 
+export const DEFAULT_CORTE_CRITICO = 0.28;
+
 export function nivelFromScore(score: number, params: ParametrosSsp): NivelRiesgoBase {
   if (score >= params.cAlta - 1e-9) return 'ALTA';
   if (score > params.cBaja + 1e-9) return 'MODERADA';
   return 'BAJA';
 }
 
+/** Clasificación directa en 4 niveles por puntaje (S-14 / S-59): Bajo, Moderado, Alto y Crítico (> cCrit). */
+export function nivel4FromScore(score: number, params: ParametrosSsp): NivelRiesgo {
+  const cCrit = params.cCrit ?? DEFAULT_CORTE_CRITICO;
+  if (score > cCrit + 1e-9) return 'CRÍTICO';
+  return nivelFromScore(score, params);
+}
+
 export function isCritRisk(
   r: Pick<RiesgoSsp, 'p' | 'i' | 'mitigable'>,
   params: ParametrosSsp
 ): boolean {
-  return nivelFromScore(scoreRisk(r, params), params) === 'ALTA' && r.mitigable === false;
+  const score = scoreRisk(r, params);
+  const cCrit = params.cCrit ?? DEFAULT_CORTE_CRITICO;
+  if (score > cCrit + 1e-9) return true;
+  return nivelFromScore(score, params) === 'ALTA' && r.mitigable === false;
 }
 
 export function lvlOfRisk(

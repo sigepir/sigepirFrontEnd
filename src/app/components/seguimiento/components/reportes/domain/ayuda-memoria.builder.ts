@@ -17,10 +17,12 @@ import {
   UnidadOperativa,
 } from '../../cartera/models/ssp.models';
 import {
+  DEFAULT_CORTE_CRITICO,
   IMPACTO_LABELS,
   isActiveRisk,
   isCritRisk,
   lvlOfRisk,
+  nivel4FromScore,
   nivelFromScore,
   PROBABILIDAD_LABELS,
   projectRiskLevel,
@@ -127,18 +129,34 @@ const NIVM: Record<NivelRiesgo, string> = {
 };
 
 const NIVF: Record<NivelRiesgo, [string, string]> = {
-  CRÍTICO: ['C00000', 'FFFFFF'],
-  ALTA: ['ED7D31', 'FFFFFF'],
-  MODERADA: ['FFC000', '000000'],
-  BAJA: ['70AD47', 'FFFFFF'],
+  CRÍTICO: ['DF1021', 'FFFFFF'],
+  ALTA: ['F28C28', '2B3341'],
+  MODERADA: ['FCBA40', '2B3341'],
+  BAJA: ['1E8E3E', 'FFFFFF'],
 };
 
 const NIVT: Record<NivelRiesgo, string> = {
-  CRÍTICO: 'C00000',
-  ALTA: 'C55A11',
-  MODERADA: '9C6500',
-  BAJA: '3B6E22',
+  CRÍTICO: 'DF1021',
+  ALTA: 'B45309',
+  MODERADA: '7A4E00',
+  BAJA: '145C38',
 };
+
+function formatPeruNowDateTime(): string {
+  try {
+    return new Intl.DateTimeFormat('es-PE', {
+      timeZone: 'America/Lima',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date());
+  } catch {
+    return formatDateShort(corteFechaSignal());
+  }
+}
 
 function NC(lv: NivelRiesgo, t: string, o: Partial<Omit<AmCell, 'ps'>> = {}): AmCell {
   return C(t, {
@@ -434,13 +452,13 @@ export function buildAmEjecutiva(
         t: 'AYUDA MEMORIA EJECUTIVA',
         cui: p.cui,
         lab: 'Actualización al',
-        fecha: formatDateShort(corte),
+        fecha: `${formatDateShort(corte)} · Generado ${formatPeruNowDateTime()}`,
         nombre: `${p.nombre}, distrito de ${p.dist}, provincia de ${p.prov} - ${p.dep}`,
       },
       { k: 'tbl', w: W2, rows, just: 1 },
       {
         k: 'foot',
-        t: `Generado por SIGEPIR – módulo de seguimiento · Corte: ${formatDateShort(corte)} · Registro semanal: ${seg ? `${uById(seg.u).nombre} (${formatDateShort(seg.f)})` : 'sin registro esta semana'} · Documento de uso interno institucional.`,
+        t: `Generado por SIGEPIR – Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos · Corte: ${formatDateShort(corte)} (${formatPeruNowDateTime()}) · Registro semanal: ${seg ? `${uById(seg.u).nombre} (${formatDateShort(seg.f)})` : 'sin registro esta semana'} · Documento de uso interno institucional.`,
       },
     ],
   };
@@ -505,7 +523,7 @@ export function buildAmRiesgos(
       t: 'AYUDA MEMORIA DE RIESGOS',
       cui: p.cui,
       lab: 'Corte al',
-      fecha: formatDateShort(corte),
+      fecha: `${formatDateShort(corte)} · Generado ${formatPeruNowDateTime()}`,
       nombre: `${p.nombre}, distrito de ${p.dist}, provincia de ${p.prov} - ${p.dep}`,
     },
   ];
@@ -531,7 +549,7 @@ export function buildAmRiesgos(
               : '[por registrar]'
         ),
       ],
-      [L('Registrador'), C(regs.join('\n') || '[Sin riesgos registrados]')],
+      [L('Registrador'), C(regs.join('\n') || '—')],
     ],
   });
 
@@ -545,7 +563,7 @@ export function buildAmRiesgos(
         CH
       ),
       [
-        lv ? NC(lv, NIVM[lv].toUpperCase()) : C('SIN RIESGOS REGISTRADOS', { b: 1, jc: 'center' }),
+        lv ? NC(lv, NIVM[lv].toUpperCase()) : C('Sin riesgos registrados', { b: 1, jc: 'center' }),
         C(String(ab.length), { b: 1, jc: 'center', sz: 22 }),
         C(String(mat.length), { b: 1, jc: 'center', sz: 22, c: mat.length ? 'C00000' : '' }),
         C(String(venc.length), { b: 1, jc: 'center', sz: 22, c: venc.length ? 'C00000' : '' }),
@@ -854,7 +872,7 @@ export function buildAmRiesgos(
           const here = ab.filter((r) => r.p === pl && r.i === il);
           const l: NivelRiesgo = here.some((r) => isCritRisk(r, params))
             ? 'CRÍTICO'
-            : nivelFromScore(s, params);
+            : nivel4FromScore(s, params);
           return here.length
             ? NC(l, here.map((r) => r.id.replace('R-26-', 'R')).join(' · '))
             : C(dc(s, 3), { fill: NIVF[l][0], c: NIVF[l][1], jc: 'center', sz: 15 });
@@ -866,11 +884,11 @@ export function buildAmRiesgos(
   B.push({ k: 'tbl', w: WM, rows: mrows });
   B.push({
     k: 'note',
-    t: `Cortes vigentes: bajo hasta ${dc(params.cBaja, 3)} · moderado entre ambos · alto desde ${dc(params.cAlta, 3)} · crítico = alto y no mitigable (matriz OECE con decimales).`,
+    t: `Cortes vigentes: bajo hasta ${dc(params.cBaja, 3)} · moderado hasta ${dc(params.cAlta, 3)} · alto hasta ${dc(params.cCrit ?? DEFAULT_CORTE_CRITICO, 3)} · crítico mayor a ${dc(params.cCrit ?? DEFAULT_CORTE_CRITICO, 3)} (o alto no mitigable).`,
   });
   B.push({
     k: 'foot',
-    t: `Generado por SIGEPIR – módulo de riesgos · Registrador(es): ${[...new Set(all.map((r) => uById(r.por).nombre))].join(', ') || '—'} · Última revisión: ${formatDateShort(revisiones[p.cui])} · Documento de uso interno institucional.`,
+    t: `Generado por SIGEPIR – Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos · Corte: ${formatDateShort(corte)} (${formatPeruNowDateTime()}) · Registrador(es): ${[...new Set(all.map((r) => uById(r.por).nombre))].join(', ') || '—'} · Última revisión: ${formatDateShort(revisiones[p.cui])} · Documento de uso interno institucional.`,
   });
 
   return {
