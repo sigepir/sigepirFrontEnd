@@ -159,26 +159,38 @@ export class CurvaSComponent {
     return pts.length > 0 ? pts[pts.length - 1] : null;
   });
 
+  readonly cpiAvailable = computed<boolean>(() => {
+    const last = this.lastPoint();
+    return !!last && last.fin > 0;
+  });
+
+  readonly spiAvailable = computed<boolean>(() => {
+    const last = this.lastPoint();
+    return !!last && last.prog > 0;
+  });
+
   readonly cpiValue = computed<number>(() => {
     const last = this.lastPoint();
-    if (!last) return 1;
-    return last.fin ? last.fis / last.fin : 1;
+    if (!last || last.fin <= 0) return 0;
+    return last.fis / last.fin;
   });
 
   readonly spiValue = computed<number>(() => {
     const last = this.lastPoint();
-    if (!last) return 1;
-    return last.prog ? last.fis / last.prog : 1;
+    if (!last || last.prog <= 0) return 0;
+    return last.fis / last.prog;
   });
 
   readonly spiPct = computed<number>(() => Math.round(this.spiValue() * 100));
 
-  readonly cpiStatus = computed<'ok' | 'mid' | 'bad'>(() => {
+  readonly cpiStatus = computed<'ok' | 'mid' | 'bad' | 'na'>(() => {
+    if (!this.cpiAvailable()) return 'na';
     const v = this.cpiValue();
     return v >= 1 ? 'ok' : v >= 0.9 ? 'mid' : 'bad';
   });
 
-  readonly spiStatus = computed<'ok' | 'mid' | 'bad'>(() => {
+  readonly spiStatus = computed<'ok' | 'mid' | 'bad' | 'na'>(() => {
+    if (!this.spiAvailable()) return 'na';
     const v = this.spiValue();
     return v >= 1 ? 'ok' : v >= 0.9 ? 'mid' : 'bad';
   });

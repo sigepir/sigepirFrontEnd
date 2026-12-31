@@ -43,7 +43,14 @@ export function formatSoles(amount: number): string {
 }
 
 export function formatMillions(amount: number): string {
-  return 'S/ ' + (amount / 1e6).toFixed(2) + ' M';
+  return (
+    'S/ ' +
+    (amount / 1e6).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) +
+    ' M'
+  );
 }
 
 export function normalizeSearchText(value: string): string {

@@ -112,7 +112,7 @@ const DEFAULT_PROJECT_FILTERS: ProjectFiltersState = {
   niv: '',
   culm: '',
   mine: '1',
-  sort: 'riesgo',
+  sort: 'desv',
   page: 1,
 };
 
@@ -325,9 +325,7 @@ export class SspDomainStore {
   readonly projectViewMode = signal<'tabla' | 'cards'>(
     this.storage.get<'tabla' | 'cards'>('pv', 'tabla')
   );
-  readonly projectFiltersOpen = signal<boolean>(
-    typeof window !== 'undefined' ? window.innerWidth > 760 : true
-  );
+  readonly projectFiltersOpen = signal<boolean>(false);
 
   // Fast lookup map CUI -> ProyectoSsp
   readonly projectByCui = computed<Record<string, ProyectoSsp>>(() => {

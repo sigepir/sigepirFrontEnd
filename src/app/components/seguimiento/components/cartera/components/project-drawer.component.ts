@@ -205,7 +205,12 @@ export class ProjectDrawerComponent {
       { label: 'Devengado', value: `${formatSoles(p.dev)} · ${execPct} %` },
       {
         label: 'Avance físico',
-        value: p.fis != null ? `${p.fis} % (prog. ${p.prog} %)` : '—',
+        value:
+          p.fis != null
+            ? p.prog != null
+              ? `${p.fis} % (prog. ${p.prog} %)`
+              : `${p.fis} %`
+            : '—',
       },
       { label: `¿Culmina en ${anio}?`, value: p.culm },
     ];
@@ -450,16 +455,31 @@ export class ProjectDrawerComponent {
     return formatSoles(amount);
   }
 
+  getRiskLevelDisplay(level: NivelRiesgo | null): string {
+    switch (level) {
+      case 'CRÍTICO':
+        return 'Crítico';
+      case 'ALTA':
+        return 'Alto';
+      case 'MODERADA':
+        return 'Moderado';
+      case 'BAJA':
+        return 'Bajo';
+      default:
+        return 'Sin riesgos registrados';
+    }
+  }
+
   getRiskBadgeClass(level: NivelRiesgo | null): string {
     switch (level) {
       case 'CRÍTICO':
-        return 'bg-risk-crit text-white';
+        return 'bg-risk-crit-solid text-white';
       case 'ALTA':
-        return 'bg-risk-high-bg text-risk-high-text';
+        return 'bg-risk-high-solid text-gris-estructura';
       case 'MODERADA':
-        return 'bg-risk-mid-bg text-risk-mid-text';
+        return 'bg-risk-mid-solid text-gris-estructura';
       case 'BAJA':
-        return 'bg-risk-low-bg text-risk-low-text';
+        return 'bg-risk-low-solid text-white';
       default:
         return 'bg-surface-subtle text-ink-muted';
     }

@@ -298,6 +298,7 @@ export function mapHydratedBundleToSnapshot(
       I,
       cBaja: escalas?.umbralVigente?.corteBajaMax ?? ctx.baseParams.cBaja,
       cAlta: escalas?.umbralVigente?.corteAltaMin ?? ctx.baseParams.cAlta,
+      cCrit: findGlobalNum('riesgos.corte_critico_max_alto', ctx.baseParams.cCrit ?? 0.28),
       atrPct: findGlobalNum('proyeccion.umbral_obra_atrasada_pct', ctx.baseParams.atrPct ?? 80),
       dfPct: findGlobalNum('seguimiento.desfase_fis_fin_pct', ctx.baseParams.dfPct ?? 15),
       dias,

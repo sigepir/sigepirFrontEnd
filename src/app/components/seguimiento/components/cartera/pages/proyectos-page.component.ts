@@ -6,6 +6,7 @@ import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { ExternalSourceBadgeComponent } from '../../shared/ui/external-source-badge/external-source-badge.component';
+import { SspModalComponent } from '../../shared/ui/modal/ssp-modal.component';
 import { computeAlertas } from '../../alertas/domain/alert.rules';
 import {
   PriFilterValue,
@@ -49,7 +50,7 @@ const NIVLAB: Record<string, string> = {
 @Component({
   selector: 'app-proyectos-page',
   standalone: true,
-  imports: [RouterLink, IconComponent, ExternalSourceBadgeComponent],
+  imports: [RouterLink, IconComponent, ExternalSourceBadgeComponent, SspModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './proyectos-page.component.html',
@@ -134,6 +135,10 @@ export class ProyectosPageComponent {
 
   readonly unidades = UNIDADES_OPERATIVAS;
   readonly filters = this.store.projectFilters;
+  readonly cuiQuery = signal<string>('');
+  readonly provSearch = signal<string>('');
+  readonly provDropdownOpen = signal<boolean>(false);
+  readonly advancedModalOpen = signal<boolean>(false);
   readonly eoFilter = signal<string>('');
   readonly calFilter = signal<'' | 'completo' | 'incompleto'>('');
   readonly saldoOnly = signal<boolean>(false);
@@ -195,9 +200,29 @@ export class ProyectosPageComponent {
 
   readonly depOptions = computed(() => this.uniqSorted(this.baseProjects().map((p) => p.dep)));
 
+  /** Lista completa de provincias independientes de la región: "Chucuito (Puno)" (S-05) */
+  readonly allProvinciaOptions = computed<Array<{ prov: string; dep: string; label: string }>>(() => {
+    const seen = new Map<string, { prov: string; dep: string; label: string }>();
+    for (const p of this.baseProjects()) {
+      if (!p.prov) continue;
+      const key = `${p.prov}|${p.dep}`;
+      if (!seen.has(key)) {
+        seen.set(key, { prov: p.prov, dep: p.dep, label: p.dep ? `${p.prov} (${p.dep})` : p.prov });
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label, 'es'));
+  });
+
+  readonly filteredProvinciaOptions = computed(() => {
+    const q = normalizeSearchText(this.provSearch().trim());
+    const list = this.allProvinciaOptions();
+    if (!q) return list.slice(0, 60);
+    return list.filter((opt) => normalizeSearchText(opt.label).includes(q)).slice(0, 60);
+  });
+
   readonly provOptions = computed(() => {
     const dep = this.filters().dep;
-    if (!dep) return [];
+    if (!dep) return this.uniqSorted(this.baseProjects().map((p) => p.prov).filter(Boolean));
     return this.uniqSorted(
       this.baseProjects()
         .filter((p) => p.dep === dep)
@@ -210,7 +235,7 @@ export class ProyectosPageComponent {
     if (!prov) return [];
     return this.uniqSorted(
       this.baseProjects()
-        .filter((p) => p.dep === dep && p.prov === prov)
+        .filter((p) => (!dep || p.dep === dep) && p.prov === prov)
         .map((p) => p.dist)
     );
   });
@@ -227,9 +252,11 @@ export class ProyectosPageComponent {
     const eo = this.eoFilter();
     const cal = this.calFilter();
     const saldo = this.saldoOnly();
+    const cuiDigits = this.cuiQuery().replace(/\D/g, '');
     const q = normalizeSearchText(f.q.trim());
 
     return this.baseProjects().filter((p) => {
+      if (cuiDigits && !p.cui.includes(cuiDigits)) return false;
       if (pri && !(pri === 'todos' ? !!p.pri : p.pri === pri)) return false;
       if (eo && (p.eo || (p.par ? 'Paralizada' : '')) !== eo) return false;
       if (saldo && !p.saldo) return false;
@@ -343,14 +370,14 @@ export class ProyectosPageComponent {
         this.auth.fechaCorte()
       ).filter((a) => a.sev === 'Crítica').length;
       const riskLabel = lvl
-        ? { CRÍTICO: 'Crítico', ALTA: 'Alta', MODERADA: 'Moderada', BAJA: 'Baja' }[lvl]
+        ? { CRÍTICO: 'Crítico', ALTA: 'Alto', MODERADA: 'Moderado', BAJA: 'Bajo' }[lvl]
         : 'Sin riesgos registrados';
       const riskColorVar = lvl
         ? {
-            CRÍTICO: 'var(--color-risk-crit)',
-            ALTA: 'var(--color-rojo-nacional)',
-            MODERADA: 'var(--color-risk-mid-text)',
-            BAJA: 'var(--color-risk-low-text)',
+            CRÍTICO: 'var(--color-risk-crit-solid)',
+            ALTA: 'var(--color-risk-high-solid)',
+            MODERADA: 'var(--color-risk-mid-solid)',
+            BAJA: 'var(--color-risk-low-solid)',
           }[lvl]
         : 'var(--color-ink-muted)';
 
@@ -366,11 +393,36 @@ export class ProyectosPageComponent {
     });
   });
 
+  readonly advancedActiveCount = computed(() => {
+    const f = this.filters();
+    let count = 0;
+    if (f.q.trim()) count++;
+    if (f.uo) count++;
+    if (f.dep) count++;
+    if (f.dist) count++;
+    if (f.etapa) count++;
+    if (f.niv) count++;
+    if (f.culm) count++;
+    if (this.eoFilter()) count++;
+    if (this.calFilter()) count++;
+    if (this.saldoOnly()) count++;
+    if (this.store.priFilter()) count++;
+    return count;
+  });
+
   readonly activeFilterCount = computed(() => {
     const f = this.filters();
     const keys = Object.keys(PFLAB) as Array<keyof ProjectFiltersState>;
     const count = keys.filter((k) => !!f[k]).length;
-    return count + (this.store.priFilter() ? 1 : 0);
+    return (
+      count +
+      (this.cuiQuery().trim() ? 1 : 0) +
+      (f.q.trim() ? 1 : 0) +
+      (this.eoFilter() ? 1 : 0) +
+      (this.calFilter() ? 1 : 0) +
+      (this.saldoOnly() ? 1 : 0) +
+      (this.store.priFilter() ? 1 : 0)
+    );
   });
 
   readonly activeFilterPills = computed<Array<{ key: string; label: string }>>(() => {
@@ -378,6 +430,9 @@ export class ProyectosPageComponent {
     const pri = this.store.priFilter();
     const pills: Array<{ key: string; label: string }> = [];
 
+    if (this.cuiQuery().trim()) {
+      pills.push({ key: 'cui', label: `CUI: ${this.cuiQuery().trim()}` });
+    }
     if (f.q) {
       pills.push({ key: 'q', label: `Texto: «${f.q}»` });
     }
@@ -392,6 +447,18 @@ export class ProyectosPageComponent {
               : val;
         pills.push({ key: k, label: `${PFLAB[k]}: ${display}` });
       }
+    }
+    if (this.eoFilter()) {
+      pills.push({ key: 'eo', label: `Destrabe: ${this.eoFilter()}` });
+    }
+    if (this.calFilter()) {
+      pills.push({
+        key: 'cal',
+        label: `Calidad: ${this.calFilter() === 'completo' ? 'Completo' : 'Incompleto'}`,
+      });
+    }
+    if (this.saldoOnly()) {
+      pills.push({ key: 'saldo', label: 'Solo saldos de obra' });
     }
     if (pri) {
       pills.push({
@@ -432,8 +499,75 @@ export class ProyectosPageComponent {
     this.store.updateProjectFilter('page', 1);
   }
 
+  onCuiInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '');
+    if (input.value !== digits) {
+      input.value = digits;
+    }
+    this.cuiQuery.set(digits);
+    this.store.updateProjectFilter('page', 1);
+  }
+
+  onCuiEnter(): void {
+    const list = this.sortedProjects();
+    if (list.length === 1) {
+      this.openProject(list[0].cui);
+    }
+  }
+
+  onProvinciaSearchInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    this.provSearch.set(val);
+    this.provDropdownOpen.set(true);
+    if (!val.trim() && this.filters().prov) {
+      this.store.updateProjectFilter('prov', '');
+    }
+  }
+
+  selectProvinciaOption(opt: { prov: string; dep: string; label: string }): void {
+    this.provSearch.set(opt.label);
+    this.provDropdownOpen.set(false);
+    this.store.projectFilters.update((prev) => ({
+      ...prev,
+      prov: opt.prov,
+      dist: '',
+      page: 1,
+    }));
+  }
+
+  clearProvincia(): void {
+    this.provSearch.set('');
+    this.provDropdownOpen.set(false);
+    this.store.updateProjectFilter('prov', '');
+  }
+
+  clearAllFilters(): void {
+    this.cuiQuery.set('');
+    this.provSearch.set('');
+    this.provDropdownOpen.set(false);
+    this.eoFilter.set('');
+    this.calFilter.set('');
+    this.saldoOnly.set(false);
+    this.store.clearAllProjectFilters();
+  }
+
   removeFilterPill(key: string): void {
-    if (key === 'pri') {
+    if (key === 'cui') {
+      this.cuiQuery.set('');
+      this.store.updateProjectFilter('page', 1);
+    } else if (key === 'prov') {
+      this.clearProvincia();
+    } else if (key === 'eo') {
+      this.eoFilter.set('');
+      this.store.updateProjectFilter('page', 1);
+    } else if (key === 'cal') {
+      this.calFilter.set('');
+      this.store.updateProjectFilter('page', 1);
+    } else if (key === 'saldo') {
+      this.saldoOnly.set(false);
+      this.store.updateProjectFilter('page', 1);
+    } else if (key === 'pri') {
       this.store.priFilter.set('');
       this.store.updateProjectFilter('page', 1);
     } else {

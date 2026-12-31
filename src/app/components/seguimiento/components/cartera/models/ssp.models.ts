@@ -525,6 +525,7 @@ export interface ParametrosSsp {
   I: Record<ImpactoLabel, number>;
   cBaja: number;
   cAlta: number;
+  cCrit?: number;
   atrPct?: number;
   dfPct?: number;
   dias: Record<UnidadOperativa, AnticipacionDias>;

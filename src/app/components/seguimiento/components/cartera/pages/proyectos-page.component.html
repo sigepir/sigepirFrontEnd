@@ -15,127 +15,245 @@
   </div>
 </div>
 
-<!-- Filter Bar Card (.pfbar) -->
+<!-- Filter Bar Card (.pfbar) — S-05 modificado: 3 controles en 1 fila + Búsqueda avanzada -->
 <section
   class="bg-surface-card border border-border-base rounded-[14px] py-3.5 px-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)] flex flex-col gap-3"
 >
-  <div class="flex gap-2.5 items-center flex-wrap">
-    <!-- Search -->
-    <div class="relative flex-[1_1_280px] min-w-50">
-      <app-icon
-        name="search"
-        [size]="18"
-        class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-      />
-      <input
-        type="search"
-        [value]="filters().q"
-        placeholder="Buscar por CUI, nombre del proyecto o localidad"
-        aria-label="Buscar proyectos"
-        class="w-full py-2.5 pr-3 pl-9.5 border border-border-strong rounded-lg text-[14px] bg-surface-card text-gris-estructura focus:border-azul-institucional focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-institucional"
-        (input)="onFilterEvent('q', $event)"
-      />
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(170px,1fr)_minmax(220px,1.2fr)_minmax(170px,1fr)_auto] gap-2.5 items-end">
+    <!-- 1. Buscar por CUI (solo números + Enter) -->
+    <label class="flex flex-col gap-1 text-[12px] font-semibold text-ink-muted">
+      <span>Buscar por CUI</span>
+      <div class="relative">
+        <app-icon
+          name="search"
+          [size]="16"
+          class="absolute left-2.75 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+        />
+        <input
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          [value]="cuiQuery()"
+          placeholder="Ej. 2299423"
+          aria-label="Buscar por CUI (solo números)"
+          class="w-full py-2 pr-3 pl-8.5 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura focus:border-azul-institucional"
+          (input)="onCuiInput($event)"
+          (keydown.enter)="onCuiEnter()"
+        />
+      </div>
+    </label>
+
+    <!-- 2. Provincia (buscable sin elegir región antes) -->
+    <div class="flex flex-col gap-1 text-[12px] font-semibold text-ink-muted relative">
+      <label for="cartera-prov-search">Provincia</label>
+      <div class="relative">
+        <input
+          id="cartera-prov-search"
+          type="text"
+          role="combobox"
+          [attr.aria-expanded]="provDropdownOpen()"
+          aria-autocomplete="list"
+          aria-controls="cartera-prov-listbox"
+          [value]="provSearch() || filters().prov"
+          placeholder="Escribe o elige provincia..."
+          class="w-full py-2 pl-3 pr-8 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura focus:border-azul-institucional"
+          (focus)="provDropdownOpen.set(true)"
+          (input)="onProvinciaSearchInput($event)"
+        />
+        @if (filters().prov || provSearch()) {
+          <button
+            type="button"
+            aria-label="Limpiar provincia"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-gris-estructura bg-transparent border-0 cursor-pointer p-0.5"
+            (click)="clearProvincia()"
+          >
+            <app-icon name="close" [size]="14" />
+          </button>
+        }
+      </div>
+      @if (provDropdownOpen()) {
+        <div
+          id="cartera-prov-listbox"
+          role="listbox"
+          aria-label="Provincias disponibles"
+          class="absolute left-0 right-0 top-full mt-1 z-30 max-h-60 overflow-y-auto rounded-xl border border-border-base bg-surface-card shadow-xl py-1"
+        >
+          @for (opt of filteredProvinciaOptions(); track opt.label) {
+            <button
+              type="button"
+              role="option"
+              [attr.aria-selected]="filters().prov === opt.prov"
+              class="w-full text-left px-3 py-2 text-[13px] border-0 bg-surface-card text-gris-estructura hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
+              [class.bg-azul-soft]="filters().prov === opt.prov"
+              [class.font-bold]="filters().prov === opt.prov"
+              (click)="selectProvinciaOption(opt)"
+            >
+              {{ opt.label }}
+            </button>
+          } @empty {
+            <div class="px-3 py-2.5 text-xs text-ink-muted">Sin provincias que coincidan</div>
+          }
+          <div class="border-t border-border-base px-2 py-1 text-right bg-surface-subtle">
+            <button
+              type="button"
+              class="text-[11.5px] font-semibold text-azul-institucional bg-transparent border-0 cursor-pointer hover:underline"
+              (click)="provDropdownOpen.set(false)"
+            >
+              Cerrar lista
+            </button>
+          </div>
+        </div>
+      }
     </div>
 
-    <!-- Sort -->
-    <label class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-muted">
-      Ordenar
+    <!-- 3. Estado -->
+    <label class="flex flex-col gap-1 text-[12px] font-semibold text-ink-muted">
+      <span>Estado</span>
       <select
-        class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
-        [value]="filters().sort"
-        (change)="onFilterEvent('sort', $event)"
+        class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card"
+        [value]="filters().est"
+        (change)="onFilterEvent('est', $event)"
       >
-        @for (opt of sortOptions; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
+        <option value="">Todos</option>
+        @for (es of estadoOptions(); track es) {
+          <option [value]="es">{{ es }}</option>
         }
       </select>
     </label>
 
-    <!-- View Mode Toggle -->
-    <div
-      class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
-      role="group"
-      aria-label="Vista"
-    >
+    <!-- Botones Búsqueda avanzada + Limpiar -->
+    <div class="flex items-center gap-2 flex-wrap">
       <button
         type="button"
-        class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
-        [class.bg-azul-institucional]="store.projectViewMode() === 'tabla'"
-        [class.text-white]="store.projectViewMode() === 'tabla'"
-        [class.bg-transparent]="store.projectViewMode() !== 'tabla'"
-        [class.text-ink-muted]="store.projectViewMode() !== 'tabla'"
-        (click)="store.setProjectViewMode('tabla')"
+        class="btn-primario btn-secundario h-10 px-3.5 text-[13px] whitespace-nowrap"
+        (click)="advancedModalOpen.set(true)"
       >
-        Tabla
+        <app-icon name="sliders" [size]="15" />
+        <span>Búsqueda avanzada</span>
+        @if (advancedActiveCount() > 0) {
+          <span class="bg-azul-institucional text-white rounded-full py-px px-1.75 text-[11px] font-bold">
+            {{ advancedActiveCount() }}
+          </span>
+        }
       </button>
-      <button
-        type="button"
-        class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
-        [class.bg-azul-institucional]="store.projectViewMode() === 'cards'"
-        [class.text-white]="store.projectViewMode() === 'cards'"
-        [class.bg-transparent]="store.projectViewMode() !== 'cards'"
-        [class.text-ink-muted]="store.projectViewMode() !== 'cards'"
-        (click)="store.setProjectViewMode('cards')"
-      >
-        Tarjetas
-      </button>
+
+      @if (activeFilterCount() > 0) {
+        <button
+          type="button"
+          class="btn-primario btn-texto h-10 px-2.5 text-[13px]"
+          (click)="clearAllFilters()"
+        >
+          Limpiar
+        </button>
+      }
     </div>
   </div>
 
-  <!-- Scope toggle for non-validator registradores -->
-  @if (auth.isRegistrador() && !auth.currentUser().valida) {
-    <div
-      class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card self-start"
-      role="group"
-      aria-label="Alcance"
-    >
-      <button
-        type="button"
-        class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
-        [class.bg-azul-institucional]="filters().mine === '1'"
-        [class.text-white]="filters().mine === '1'"
-        [class.bg-transparent]="filters().mine !== '1'"
-        [class.text-ink-muted]="filters().mine !== '1'"
-        (click)="store.updateProjectFilter('mine', '1')"
-      >
-        Mis proyectos ({{ myAssignedCount() }})
-      </button>
-      <button
-        type="button"
-        class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
-        [class.bg-azul-institucional]="filters().mine === '0'"
-        [class.text-white]="filters().mine === '0'"
-        [class.bg-transparent]="filters().mine !== '0'"
-        [class.text-ink-muted]="filters().mine !== '0'"
-        (click)="store.updateProjectFilter('mine', '0')"
-      >
-        Toda {{ auth.currentUser().area === 'UTP' ? 'la UTP' : auth.formatAreaLabel(auth.currentUser().area) }}
-        ({{ myUnitCount() }})
-      </button>
-    </div>
-  }
-
-  <!-- Collapsible Filters (.pfdet) -->
-  <details
-    [open]="store.projectFiltersOpen()"
-    (toggle)="onDetailsToggle($event)"
-  >
-    <summary
-      class="cursor-pointer font-bold text-[13px] text-ink-muted select-none py-1 inline-flex items-center gap-1.5"
-    >
-      Filtros
-      @if (activeFilterCount() > 0) {
-        <span
-          class="bg-azul-institucional text-white rounded-full py-px px-1.75 text-[11px] font-bold"
+  <!-- Segunda fila compacta: Alcance (si registrador) + Ordenar + Vista -->
+  <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-border-base/70">
+    <div>
+      @if (auth.isRegistrador() && !auth.currentUser().valida) {
+        <div
+          class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
+          role="group"
+          aria-label="Alcance"
         >
-          {{ activeFilterCount() }}
-        </span>
+          <button
+            type="button"
+            class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
+            [class.bg-azul-institucional]="filters().mine === '1'"
+            [class.text-white]="filters().mine === '1'"
+            [class.bg-transparent]="filters().mine !== '1'"
+            [class.text-ink-muted]="filters().mine !== '1'"
+            (click)="store.updateProjectFilter('mine', '1')"
+          >
+            Mis proyectos ({{ myAssignedCount() }})
+          </button>
+          <button
+            type="button"
+            class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
+            [class.bg-azul-institucional]="filters().mine === '0'"
+            [class.text-white]="filters().mine === '0'"
+            [class.bg-transparent]="filters().mine !== '0'"
+            [class.text-ink-muted]="filters().mine !== '0'"
+            (click)="store.updateProjectFilter('mine', '0')"
+          >
+            Toda {{ auth.currentUser().area === 'UTP' ? 'la UTP' : auth.formatAreaLabel(auth.currentUser().area) }}
+            ({{ myUnitCount() }})
+          </button>
+        </div>
       }
-    </summary>
+    </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-2.5">
+    <div class="flex items-center gap-2.5 flex-wrap ml-auto">
+      <label class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-muted">
+        Ordenar
+        <select
+          class="border border-border-strong rounded-lg py-1.5 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+          [value]="filters().sort"
+          (change)="onFilterEvent('sort', $event)"
+        >
+          @for (opt of sortOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </label>
+
+      <div
+        class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
+        role="group"
+        aria-label="Vista"
+      >
+        <button
+          type="button"
+          class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
+          [class.bg-azul-institucional]="store.projectViewMode() === 'tabla'"
+          [class.text-white]="store.projectViewMode() === 'tabla'"
+          [class.bg-transparent]="store.projectViewMode() !== 'tabla'"
+          [class.text-ink-muted]="store.projectViewMode() !== 'tabla'"
+          (click)="store.setProjectViewMode('tabla')"
+        >
+          Tabla
+        </button>
+        <button
+          type="button"
+          class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
+          [class.bg-azul-institucional]="store.projectViewMode() === 'cards'"
+          [class.text-white]="store.projectViewMode() === 'cards'"
+          [class.bg-transparent]="store.projectViewMode() !== 'cards'"
+          [class.text-ink-muted]="store.projectViewMode() !== 'cards'"
+          (click)="store.setProjectViewMode('cards')"
+        >
+          Tarjetas
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Modal de Búsqueda avanzada (S-05) -->
+<app-ssp-modal
+  [open]="advancedModalOpen()"
+  title="Búsqueda avanzada"
+  subtitle="Combina filtros territoriales, de gestión, riesgo y priorización sobre la cartera."
+  size="lg"
+  (closed)="advancedModalOpen.set(false)"
+>
+  <div class="flex flex-col gap-4">
+    <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+      Nombre del proyecto o localidad
+      <input
+        type="search"
+        [value]="filters().q"
+        placeholder="Buscar por nombre del proyecto, distrito o localidad..."
+        class="w-full py-2 px-3 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura"
+        (input)="onFilterEvent('q', $event)"
+      />
+    </label>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       @if (!auth.isRegistrador()) {
-        <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
           Unidad
           <select
             class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -150,7 +268,7 @@
         </label>
       }
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         Región
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -164,22 +282,7 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
-        Provincia
-        <select
-          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
-          [value]="filters().prov"
-          [disabled]="!filters().dep"
-          (change)="onFilterEvent('prov', $event)"
-        >
-          <option value="">{{ !filters().dep ? 'Elige antes la región' : 'Todos' }}</option>
-          @for (prov of provOptions(); track prov) {
-            <option [value]="prov">{{ prov }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         Distrito
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
@@ -194,7 +297,7 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         Etapa
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -208,21 +311,7 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
-        Estado
-        <select
-          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
-          [value]="filters().est"
-          (change)="onFilterEvent('est', $event)"
-        >
-          <option value="">Todos</option>
-          @for (es of estadoOptions(); track es) {
-            <option [value]="es">{{ es }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         Riesgo
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -236,7 +325,7 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         ¿Culmina en {{ anioFiscal }}?
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -250,7 +339,7 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         Estado de obra (Destrabe)
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -264,7 +353,7 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
         Calidad del dato
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
@@ -287,7 +376,8 @@
       </label>
     </div>
 
-    <div class="mt-3 pt-2.5 border-t border-border-base">
+    <div class="pt-2.5 border-t border-border-base">
+      <div class="text-[12px] font-semibold text-ink-muted mb-2">Priorización</div>
       <div class="flex gap-1.5 flex-wrap" role="group" aria-label="Priorización">
         @for (opt of priOptions; track opt.value) {
           <button
@@ -312,8 +402,20 @@
         }
       </div>
     </div>
-  </details>
-</section>
+
+    <div class="flex items-center justify-between gap-2 pt-3 border-t border-border-base">
+      <button type="button" class="btn-primario btn-texto" (click)="clearAllFilters()">
+        Limpiar filtros
+      </button>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-ink-muted">{{ sortedProjects().length }} resultado(s)</span>
+        <button type="button" class="btn-primario" (click)="advancedModalOpen.set(false)">
+          Aplicar
+        </button>
+      </div>
+    </div>
+  </div>
+</app-ssp-modal>
 
 <!-- Active Filter Pills (.pfact) -->
 @if (activeFilterPills().length > 0) {
@@ -330,7 +432,7 @@
     <button
       type="button"
       class="bg-transparent border-0 text-azul-institucional font-bold text-[12px] cursor-pointer py-1 px-1.5 hover:underline"
-      (click)="store.clearAllProjectFilters()"
+      (click)="clearAllFilters()"
     >
       Limpiar todo
     </button>

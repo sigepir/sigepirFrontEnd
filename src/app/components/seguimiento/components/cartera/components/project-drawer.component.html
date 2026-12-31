@@ -23,10 +23,20 @@
       <div class="text-[12px] text-white/90 mt-2 flex items-center gap-2 flex-wrap">
         <span>{{ p.dist }}, {{ p.dep }} ·</span>
         <span
+          class="inline-flex items-center py-0.5 px-2.25 rounded-full text-[11px] font-bold whitespace-nowrap"
+          [class]="
+            p.par || /paraliz|suspend/i.test(p.ssp?.estadoEjecucion || p.estado)
+              ? 'bg-risk-crit-solid text-white'
+              : 'bg-white/20 text-white'
+          "
+        >
+          {{ p.ssp?.estadoEjecucion || p.estado }}
+        </span>
+        <span
           class="inline-flex items-center gap-1.25 py-0.5 px-2.25 rounded-full text-[11px] font-bold whitespace-nowrap"
           [class]="getRiskBadgeClass(riskLevel())"
         >
-          {{ riskLevel() || 'SIN RIESGOS REGISTRADOS' }}
+          {{ getRiskLevelDisplay(riskLevel()) }}
         </span>
         @if (p.pri === 'Compromiso') {
           <span
@@ -111,8 +121,8 @@
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <h4 class="m-0 mb-2 text-[14px] font-bold">Situación</h4>
           <div class="text-[12px] leading-normal">
-            {{ p.nombre }}<br />
-            {{ p.dist }}, {{ p.prov }}, {{ p.dep }} · {{ p.mod }} · <b>{{ p.estado }}</b>
+            <span class="text-ink-muted">Modalidad:</span> <b>{{ p.mod }}</b> ·
+            <span class="text-ink-muted">Estado:</span> <b>{{ p.ssp?.estadoEjecucion || p.estado }}</b>
             @if (p.ssp; as ssp) {
               <div class="mt-2 pt-2 border-t border-border-base grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2 text-[12px]">
                 @if (ssp.unidadEjecutora) {
@@ -128,21 +138,18 @@
                   <div><span class="text-ink-muted">Supervisor:</span> <b>{{ ssp.supervisorDesignado }}</b></div>
                 }
                 @if (ssp.monitores) {
-                  <div><span class="text-ink-muted">Monitores SSP:</span> <b>{{ ssp.monitores }}</b></div>
-                }
-                @if (ssp.estadoEjecucion) {
-                  <div><span class="text-ink-muted">Estado SSP:</span> <b>{{ ssp.estadoEjecucion }}</b></div>
+                  <div><span class="text-ink-muted">Monitores:</span> <b>{{ ssp.monitores }}</b></div>
                 }
               </div>
               @if (ssp.estadoSituacional) {
                 <div class="mt-2 pt-2 border-t border-border-base whitespace-pre-line">
-                  <div class="text-ink-muted font-semibold mb-0.5">Estado situacional (SSP)</div>
+                  <div class="text-ink-muted font-semibold mb-0.5">Estado situacional (fuente: SSP)</div>
                   {{ ssp.estadoSituacional }}
                 </div>
               }
               @if (ssp.acciones) {
                 <div class="mt-2 pt-2 border-t border-border-base whitespace-pre-line">
-                  <div class="text-ink-muted font-semibold mb-0.5">Próximas acciones (SSP)</div>
+                  <div class="text-ink-muted font-semibold mb-0.5">Próximas acciones</div>
                   {{ ssp.acciones }}
                 </div>
               }
@@ -169,10 +176,10 @@
           }
         </div>
 
-        <!-- Metas de saneamiento SSP (tipo 10) -->
+        <!-- Metas de saneamiento -->
         @if (sspMetas(); as m) {
           <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
-            <h4 class="m-0 mb-2 text-[14px] font-bold">Metas de saneamiento (SSP)</h4>
+            <h4 class="m-0 mb-2 text-[14px] font-bold">Metas de saneamiento</h4>
             <div class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5 text-[12.5px]">
               <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
                 <div class="text-[11.5px] text-ink-muted">Agua potable (nuevas / rehab.)</div>
@@ -421,19 +428,6 @@
               SEACE / OECE ↗
             </a>
           </div>
-        </div>
-
-        <!-- Lectura del proyecto (IA) — Versión 2 (en desarrollo en UI; backend implementado) -->
-        <div class="border border-dashed border-border-strong rounded-lg p-3.5 bg-surface-subtle">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h4 class="m-0 text-[13.5px] font-bold text-ink-muted">Lectura del proyecto asistida por IA</h4>
-            <span class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
-              En desarrollo · Versión 2
-            </span>
-          </div>
-          <p class="m-0 mt-1 text-[12px] text-ink-muted">
-            Resumen asistido próximamente disponible en la siguiente etapa del SIGEPIR.
-          </p>
         </div>
 
         <!-- Saldo de obra (v12) -->
@@ -835,25 +829,43 @@
             </div>
           </div>
           @if (p.ssp; as ssp) {
-            @if (ssp.nroConvenio || ssp.nroSegunDecretos || p.contrato.nroContrato || p.contrato.nroContratoSupervisor) {
-              <div class="mt-2.5 pt-2.5 border-t border-border-base grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2 text-[12px]">
+            @if (ssp.nroConvenio || ssp.nroSegunDecretos || p.contrato.nroContrato || p.contrato.nroContratoSupervisor || ssp.devengadoAcumulado != null) {
+              <div class="mt-3 pt-3 border-t border-border-base grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
                 @if (p.contrato.nroContrato) {
-                  <div><span class="text-ink-muted">N.º Contrato obra:</span> <b>{{ p.contrato.nroContrato }}</b></div>
+                  <div class="bg-surface-subtle rounded-[10px] py-2 px-3 text-[12px]">
+                    <div class="text-ink-muted">N.º Contrato obra</div>
+                    <b class="text-gris-estructura break-all">{{ p.contrato.nroContrato }}</b>
+                  </div>
                 }
                 @if (p.contrato.nroContratoSupervisor) {
-                  <div><span class="text-ink-muted">N.º Contrato supervisión:</span> <b>{{ p.contrato.nroContratoSupervisor }}</b></div>
+                  <div class="bg-surface-subtle rounded-[10px] py-2 px-3 text-[12px]">
+                    <div class="text-ink-muted">N.º Contrato supervisión</div>
+                    <b class="text-gris-estructura break-all">{{ p.contrato.nroContratoSupervisor }}</b>
+                  </div>
                 }
                 @if (p.contrato.montoSupervision) {
-                  <div><span class="text-ink-muted">Monto supervisión:</span> <b>{{ formatSoles(p.contrato.montoSupervision) }}</b></div>
+                  <div class="bg-surface-subtle rounded-[10px] py-2 px-3 text-[12px]">
+                    <div class="text-ink-muted">Monto supervisión</div>
+                    <b class="text-gris-estructura">{{ formatSoles(p.contrato.montoSupervision) }}</b>
+                  </div>
                 }
                 @if (ssp.nroConvenio) {
-                  <div><span class="text-ink-muted">Convenio:</span> <b>{{ ssp.nroConvenio }}</b></div>
+                  <div class="bg-surface-subtle rounded-[10px] py-2 px-3 text-[12px]">
+                    <div class="text-ink-muted">Convenio</div>
+                    <b class="text-gris-estructura">{{ ssp.nroConvenio }}</b>
+                  </div>
                 }
                 @if (ssp.nroSegunDecretos) {
-                  <div><span class="text-ink-muted">Decretos:</span> <b>{{ ssp.nroSegunDecretos }}</b></div>
+                  <div class="bg-surface-subtle rounded-[10px] py-2 px-3 text-[12px]">
+                    <div class="text-ink-muted">Decretos</div>
+                    <b class="text-gris-estructura">{{ ssp.nroSegunDecretos }}</b>
+                  </div>
                 }
                 @if (ssp.devengadoAcumulado != null) {
-                  <div><span class="text-ink-muted">Devengado acumulado:</span> <b>{{ formatSoles(ssp.devengadoAcumulado) }}</b></div>
+                  <div class="bg-surface-subtle rounded-[10px] py-2 px-3 text-[12px]">
+                    <div class="text-ink-muted">Devengado acumulado</div>
+                    <b class="text-gris-estructura">{{ formatSoles(ssp.devengadoAcumulado) }}</b>
+                  </div>
                 }
               </div>
             }
@@ -947,25 +959,10 @@
           }
         </div>
 
-        <!-- Contratos y órdenes SIGA-MEF — Versión 2 (en desarrollo en UI; backend implementado) -->
-        <div class="border border-dashed border-border-strong rounded-[10px] p-3.5 bg-surface-subtle">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h4 class="m-0 text-[13.5px] font-bold text-ink-muted">
-              Contratos y órdenes (SIGA-MEF · Vistas OGEI)
-            </h4>
-            <span class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
-              En desarrollo · Versión 2
-            </span>
-          </div>
-          <p class="m-0 mt-1 text-[12px] text-ink-muted">
-            Integración complementaria próximamente disponible. Actualmente esta sección consolida información del Sistema de Seguimiento de Proyectos (SSP) y del Organismo Especializado para las Contrataciones Públicas Eficientes (OECE).
-          </p>
-        </div>
-
-        <!-- Ampliaciones y modificaciones SSP (tipo 9, sin paralizados) -->
+        <!-- Ampliaciones y modificaciones contractuales -->
         @if (sspAmpliaciones(); as amp) {
           <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
-            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Ampliaciones y modificaciones contractuales (SSP)</h4>
+            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Ampliaciones y modificaciones contractuales</h4>
             <div class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5 text-[12.5px]">
               <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
                 <div class="text-[11.5px] text-ink-muted">Ampliaciones / Días</div>
@@ -983,10 +980,10 @@
           </div>
         }
 
-        <!-- Adelantos SSP (tipo 6) -->
+        <!-- Adelantos otorgados -->
         @if (sspAdelantos().length > 0) {
           <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
-            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Adelantos otorgados (SSP)</h4>
+            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Adelantos otorgados</h4>
             <div class="overflow-x-auto">
               <table class="w-full border-collapse text-[12.5px]">
                 <thead>

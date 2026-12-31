@@ -471,6 +471,9 @@ export class HttpProyectosRepository implements ProyectosRepository {
     if (typeof params.dfPct === 'number' && Number.isFinite(params.dfPct)) {
       parametrosGlobales['seguimiento.desfase_fis_fin_pct'] = String(params.dfPct);
     }
+    if (typeof params.cCrit === 'number' && Number.isFinite(params.cCrit)) {
+      parametrosGlobales['riesgos.corte_critico_max_alto'] = params.cCrit.toFixed(3);
+    }
 
     return this.http
       .put(`${this.apiBase}/parametros`, {

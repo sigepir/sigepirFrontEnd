@@ -26,9 +26,9 @@
       </h4>
 
       @if (lastPoint(); as last) {
-        <div class="flex gap-2">
+        <div class="flex gap-2 flex-wrap">
           <span
-            class="rounded-lg border px-2.5 py-1 text-[13px] font-bold cursor-help"
+            class="rounded-lg border px-2.5 py-1 text-[12.5px] font-bold cursor-help"
             [class.bg-risk-low-bg]="cpiStatus() === 'ok'"
             [class.text-risk-low-text]="cpiStatus() === 'ok'"
             [class.border-verde-eficiencia/35]="cpiStatus() === 'ok'"
@@ -38,12 +38,15 @@
             [class.bg-risk-high-bg]="cpiStatus() === 'bad'"
             [class.text-risk-high-text]="cpiStatus() === 'bad'"
             [class.border-rojo-nacional/30]="cpiStatus() === 'bad'"
-            title="Índice de costo (CPI) = avance físico ÷ avance financiero. Si es 1 o más, lo gastado está respaldado por avance de obra."
+            [class.bg-surface-subtle]="cpiStatus() === 'na'"
+            [class.text-ink-muted]="cpiStatus() === 'na'"
+            [class.border-border-base]="cpiStatus() === 'na'"
+            title="Rendimiento del costo = avance físico ÷ avance financiero. Si es 1 o más, lo gastado está respaldado por avance de obra."
           >
-            CPI: {{ formatComma(cpiValue(), 2) }}
+            Rendimiento del costo: {{ cpiAvailable() ? formatComma(cpiValue(), 2) : 'Sin datos suficientes' }}
           </span>
           <span
-            class="rounded-lg border px-2.5 py-1 text-[13px] font-bold cursor-help"
+            class="rounded-lg border px-2.5 py-1 text-[12.5px] font-bold cursor-help"
             [class.bg-risk-low-bg]="spiStatus() === 'ok'"
             [class.text-risk-low-text]="spiStatus() === 'ok'"
             [class.border-verde-eficiencia/35]="spiStatus() === 'ok'"
@@ -53,9 +56,12 @@
             [class.bg-risk-high-bg]="spiStatus() === 'bad'"
             [class.text-risk-high-text]="spiStatus() === 'bad'"
             [class.border-rojo-nacional/30]="spiStatus() === 'bad'"
-            [title]="'Índice de plazo (SPI) = avance físico real ÷ avance programado. Menos de 1 significa atraso: ' + formatComma(spiValue(), 2) + ' es avanzar al ' + spiPct() + ' % de lo previsto.'"
+            [class.bg-surface-subtle]="spiStatus() === 'na'"
+            [class.text-ink-muted]="spiStatus() === 'na'"
+            [class.border-border-base]="spiStatus() === 'na'"
+            [title]="spiAvailable() ? 'Rendimiento del plazo = avance físico real ÷ avance programado. Menos de 1 significa atraso: ' + formatComma(spiValue(), 2) + ' es avanzar al ' + spiPct() + ' % de lo previsto.' : 'No hay avance programado suficiente para calcular el rendimiento del plazo.'"
           >
-            SPI: {{ formatComma(spiValue(), 2) }}
+            Rendimiento del plazo: {{ spiAvailable() ? formatComma(spiValue(), 2) : 'Sin datos suficientes' }}
           </span>
         </div>
       }
