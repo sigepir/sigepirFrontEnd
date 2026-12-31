@@ -1,12 +1,4 @@
-<section
-  class="flex flex-col gap-4"
-  [class.fixed]="presentationMode()"
-  [class.inset-0]="presentationMode()"
-  [class.z-50]="presentationMode()"
-  [class.bg-surface-bg]="presentationMode()"
-  [class.p-6]="presentationMode()"
-  [class.overflow-y-auto]="presentationMode()"
->
+<section class="flex flex-col gap-4">
   <!-- Barra superior de selector de Tablero -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Selector de tablero ejecutivo">
@@ -74,15 +66,6 @@
         </span>
       </button>
     </div>
-
-    <button
-      type="button"
-      (click)="presentationMode.set(!presentationMode())"
-      class="btn-primario btn-secundario btn-chico"
-    >
-      <app-icon [name]="presentationMode() ? 'close' : 'eye'" [size]="14" />
-      <span>{{ presentationMode() ? 'Salir presentación' : 'Modo presentación' }}</span>
-    </button>
   </div>
 
   <!-- Cabecera de título institucional + Ámbito -->
@@ -103,14 +86,14 @@
         @switch (activeTablero()) {
           @case ('A') { Director Ejecutivo y Coordinador Técnico }
           @case ('B') { Unidad de Planeamiento y Presupuesto (UPP) }
-          @case ('C') { Jefaturas de Unidades Operativas ({{ auth.formatAreaLabel(selectedUo()) }}) }
+          @case ('C') { Jefes de UTP, PIASAR y Amazonía Rural, y sus coordinadores ({{ auth.formatAreaLabel(selectedUo()) }}) }
         }
       </strong>
       · Seguimiento de proyectos de agua segura y saneamiento para familias rurales del Perú
     </div>
 
-    <!-- Ámbito pills -->
-    @if (!auth.isJefe()) {
+    <!-- Ámbito pills (oculto en Tablero C para evitar selector duplicado S-50) -->
+    @if (!auth.isJefe() && activeTablero() !== 'C') {
       <div class="flex flex-wrap items-center gap-1.5 mt-1">
         <span class="text-xs text-ink-muted mr-1">Ámbito:</span>
         <button
@@ -142,7 +125,7 @@
           </button>
         }
         <span class="text-[11px] text-ink-muted ml-1">
-          {{ metrics().total }} inversiones en el ámbito actual · cifras oficiales en vivo
+          {{ metrics().total }} inversiones en el ámbito actual · cifras al corte del {{ corteFormatted() }}
         </span>
       </div>
     }
@@ -150,8 +133,6 @@
 
   <!-- TABLERO A: DIRECCIÓN -->
   @if (activeTablero() === 'A') {
-    <div class="text-[11.5px] font-semibold text-ink-muted">Nivel 1 · Inicio: lo esencial en una pantalla</div>
-
     <!-- 6 Tarjetas grandes de navegación (exacto v25) -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" role="tablist" aria-label="Vistas Tablero A">
       @for (tab of tabsA; track tab.key) {
@@ -194,7 +175,7 @@
               </p>
             </div>
             <div class="pt-2.5 border-t border-border-base flex items-center justify-between text-[11px] text-ink-muted">
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-low"></span> SSP · Cartera vigente</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-low"></span> SSI-MEF y SSP · {{ corteFormatted() }}</span>
               <button type="button" (click)="drillTo('/seguimiento/cartera', { quick: 'all' })" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
                 Ver detalle →
               </button>
@@ -239,7 +220,7 @@
               </p>
             </div>
             <div class="pt-2.5 border-t border-border-base flex items-center justify-between text-[11px] text-ink-muted">
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-mid"></span> Registro PNSR / Destrabe</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-mid"></span> Registro PNSR / Destrabe · {{ corteFormatted() }}</span>
               <button type="button" (click)="drillTo('/seguimiento/destrabe')" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
                 Ver detalle →
               </button>
@@ -258,7 +239,7 @@
               </p>
             </div>
             <div class="pt-2.5 border-t border-border-base flex items-center justify-between text-[11px] text-ink-muted">
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-low"></span> Validado · UPP y SSP</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-low"></span> Validado · UPP y SSP · {{ corteFormatted() }}</span>
               <button type="button" (click)="drillTo('/seguimiento/vmcs')" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
                 Ver detalle →
               </button>
@@ -266,11 +247,11 @@
           </article>
         </div>
 
-        <!-- Franja "¿Con cuánto cerramos {año}?" (exacto v25 con cálculo real) -->
+        <!-- Franja "¿Con cuánto cerramos {año}?" (3 proyecciones distintas S-39) -->
         <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs grid grid-cols-1 md:grid-cols-[220px_1fr_auto] items-center gap-4">
           <div>
             <h2 class="m-0 text-sm font-bold text-gris-estructura">¿Con cuánto cerramos {{ anioFiscal() }}?</h2>
-            <p class="m-0 mt-0.5 text-[11.5px] text-ink-muted">% del <abbr title="Presupuesto Institucional Modificado">PIM</abbr> devengado real y proyección al ritmo actual</p>
+            <p class="m-0 mt-0.5 text-[11.5px] text-ink-muted">Escenarios de ejecución sobre el <abbr title="Presupuesto Institucional Modificado">PIM</abbr> vigente</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -285,14 +266,14 @@
               <div class="h-1.5 rounded-full bg-surface-bg mt-1.5 overflow-hidden">
                 <div class="h-full bg-risk-mid" [style.width.%]="Math.min(100, metrics().ritmoPct)"></div>
               </div>
-              <span class="text-[11px] text-ink-muted block mt-1">Al ritmo mensual actual ({{ metrics().ritmoFmt }})</span>
+              <span class="text-[11px] text-ink-muted block mt-1">Al ritmo del año ({{ metrics().ritmoFmt }})</span>
             </div>
             <div>
-              <span class="text-[22px] font-bold text-risk-low-text leading-none">{{ metrics().cumplSegPct }} %</span>
+              <span class="text-[22px] font-bold text-risk-low-text leading-none">{{ metrics().destrabePct }} %</span>
               <div class="h-1.5 rounded-full bg-surface-bg mt-1.5 overflow-hidden">
-                <div class="h-full bg-risk-low" [style.width.%]="metrics().cumplSegPct"></div>
+                <div class="h-full bg-risk-low" [style.width.%]="Math.min(100, metrics().destrabePct)"></div>
               </div>
-              <span class="text-[11px] text-ink-muted block mt-1">Seguimiento semanal al día</span>
+              <span class="text-[11px] text-ink-muted block mt-1">Si destraban paralizadas ({{ metrics().destrabeFmt }})</span>
             </div>
           </div>
           <button type="button" (click)="subTabA.set('ejec')" class="btn-primario btn-texto btn-chico whitespace-nowrap">
@@ -315,6 +296,18 @@
               placeholder="Ej. 2215953, Ayacucho, Belén..."
               class="w-full rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura"
             />
+            <!-- Botones rápidos de departamento (S-42) -->
+            <div class="flex flex-wrap gap-1.5">
+              @for (dep of topDepartments(); track dep) {
+                <button
+                  type="button"
+                  (click)="responderQuery.set(dep)"
+                  class="rounded-full border border-border-base bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold text-gris-estructura hover:border-azul-institucional hover:text-azul-institucional cursor-pointer"
+                >
+                  {{ dep }}
+                </button>
+              }
+            </div>
             @if (responderHits().length > 0) {
               <div class="flex flex-col gap-1.5">
                 @for (p of responderHits(); track p.cui) {
@@ -339,7 +332,7 @@
           </div>
 
           <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-[.05em] text-rojo-nacional m-0">Requiere atención inmediata</h2>
+            <h2 class="text-xs font-bold uppercase tracking-[.05em] text-rojo-nacional m-0">Requiere atención</h2>
             <div class="flex flex-col gap-1.5">
               @for (item of attentionTop5(); track item.p.cui) {
                 <button
@@ -347,7 +340,10 @@
                   (click)="openProject(item.p.cui)"
                   class="flex items-center justify-between gap-2 rounded-xl border border-border-base bg-surface-bg px-3 py-2 text-left text-xs hover:border-azul-institucional cursor-pointer"
                 >
-                  <span class="truncate font-medium text-gris-estructura" [title]="item.p.nombre || item.p.corto">{{ item.p.cui }} · {{ item.p.nombre || item.p.corto }}</span>
+                  <div class="min-w-0 flex-1">
+                    <span class="block truncate font-semibold text-gris-estructura" [title]="item.p.nombre || item.p.corto">{{ item.p.cui }} · {{ item.p.nombre || item.p.corto }}</span>
+                    <span class="block text-[11px] text-ink-muted">{{ item.motivos.join(' · ') }}</span>
+                  </div>
                   <div class="flex items-center gap-1 shrink-0">
                     @if (item.hasCrit) { <span class="etiqueta etiqueta-critica">Crítico</span> }
                     @if (item.p.par) { <span class="etiqueta etiqueta-alta">Paralizada</span> }
@@ -358,7 +354,22 @@
                 <p class="text-xs text-ink-muted m-0">Sin obras críticas o paralizadas en el ámbito actual.</p>
               }
             </div>
+            <p class="text-[11px] text-ink-muted m-0 pt-1 border-t border-border-base/70">
+              Criterio: prioriza obras con riesgo crítico activo, paralización vigente o atraso físico mayor a 10 puntos porcentuales.
+            </p>
           </div>
+        </div>
+
+        <!-- Resumen del corte con botón Copiar (S-41) -->
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-xs font-bold uppercase tracking-[.05em] text-azul-institucional-dark m-0 mb-1">Resumen del corte</h2>
+            <p class="text-xs text-gris-estructura m-0 leading-relaxed">{{ resumenCorteText() }}</p>
+          </div>
+          <button type="button" (click)="copyResumenCorte()" class="btn-primario btn-secundario btn-chico shrink-0">
+            <app-icon name="copy" [size]="14" />
+            <span>Copiar resumen</span>
+          </button>
         </div>
       }
 
@@ -596,6 +607,38 @@
 
     @switch (subTabB()) {
       @case ('inicio') {
+        <!-- Resumen de 7 indicadores clave UPP incluyendo Fichas técnicas (S-46) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">Total inversiones</span>
+            <strong class="text-lg text-gris-estructura">{{ metrics().total }}</strong>
+          </div>
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">Fichas técnicas</span>
+            <strong class="text-lg text-azul-institucional">{{ metrics().fichasTecnicas }}</strong>
+          </div>
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">Expedientes téc.</span>
+            <strong class="text-lg text-azul-institucional-dark">{{ metrics().expedientesTecnicos }}</strong>
+          </div>
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">En ejecución</span>
+            <strong class="text-lg text-risk-low-text">{{ metrics().enEjecucion }}</strong>
+          </div>
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">Paralizadas</span>
+            <strong class="text-lg text-rojo-nacional">{{ metrics().paralizadas }}</strong>
+          </div>
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">Con PIM {{ anioFiscal() }}</span>
+            <strong class="text-lg text-gris-estructura">{{ metrics().conPim }}</strong>
+          </div>
+          <div class="rounded-xl border border-border-base bg-surface-card p-3 shadow-xs">
+            <span class="text-[11px] text-ink-muted block">Avance PIM</span>
+            <strong class="text-lg text-azul-institucional">{{ metrics().pctFin }} %</strong>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           @for (u of uoBreakdown(); track u.uo) {
             <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
@@ -617,15 +660,15 @@
         </div>
       }
       @case ('cad') {
-        <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-2.5">
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-3.5">
           @for (st of cadenaValor(); track st.label) {
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1.5">
               <div class="flex justify-between text-xs font-semibold">
-                <span>{{ st.label }}</span>
-                <span>{{ st.count }} proyectos ({{ st.pct }}%)</span>
+                <span class="text-gris-estructura">{{ st.label }}</span>
+                <span class="text-azul-institucional-dark">{{ st.count }} proyectos ({{ st.pct }}%)</span>
               </div>
-              <div class="h-2.5 rounded-full bg-surface-bg border border-border-base overflow-hidden">
-                <div class="h-full bg-azul-institucional" [style.width.%]="st.pct"></div>
+              <div class="h-4.5 rounded-full bg-surface-bg border border-border-base overflow-hidden">
+                <div class="h-full bg-azul-institucional rounded-full transition-all" [style.width.%]="Math.max(st.count > 0 ? 2 : 0, st.pct)"></div>
               </div>
             </div>
           }
@@ -651,6 +694,15 @@
                 <strong class="text-2xl text-gris-estructura">{{ item.count }}</strong>
                 <span [class]="item.pct > 25 ? 'etiqueta etiqueta-alta' : item.pct > 0 ? 'etiqueta etiqueta-media' : 'etiqueta etiqueta-baja'">{{ item.pct }}%</span>
               </div>
+              @if (item.count > 0) {
+                <button
+                  type="button"
+                  (click)="drillTo(item.route, item.drill)"
+                  class="self-start mt-1 bg-transparent border-0 p-0 text-xs font-semibold text-azul-institucional hover:underline cursor-pointer"
+                >
+                  Ver cuáles →
+                </button>
+              }
             </div>
           }
         </div>
@@ -693,24 +745,46 @@
 
     @switch (subTabC()) {
       @case ('inicio') {
+        <!-- 8 tarjetas resumen de la unidad (S-51) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          @for (card of unitMetricsC(); track card.label) {
+            <div class="rounded-xl border border-border-base bg-surface-card p-3.5 shadow-xs flex flex-col gap-0.5">
+              <span class="text-[11.5px] font-medium text-ink-muted">{{ card.label }}</span>
+              <strong class="text-xl leading-tight" [class]="card.cls">{{ card.value }}</strong>
+              <span class="text-[11px] text-ink-muted">{{ card.sub }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Top 5 Alerta temprana con señal y fuente (S-52) -->
         <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs" aria-label="Proyectos de la unidad operativa">
+          <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-border-base">
+            <h2 class="text-xs font-bold uppercase tracking-[.05em] text-rojo-nacional m-0">
+              Alerta temprana · Top 5 de {{ auth.formatAreaLabel(selectedUo()) }}
+            </h2>
+            <button type="button" (click)="drillTo('/seguimiento/cartera', { uo: selectedUo() })" class="btn-primario btn-texto btn-chico">
+              Ver toda la unidad →
+            </button>
+          </div>
+          <table class="w-full text-left border-collapse text-xs" aria-label="Alerta temprana de la unidad operativa">
             <thead>
               <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                <th scope="col" class="py-2.5 px-3">CUI</th><th scope="col" class="py-2.5 px-3">Proyecto</th><th scope="col" class="py-2.5 px-3">Región</th><th scope="col" class="py-2.5 px-3">Físico</th><th scope="col" class="py-2.5 px-3 text-right">Ficha</th>
+                <th scope="col" class="py-2.5 px-3">CUI</th><th scope="col" class="py-2.5 px-3">Proyecto</th><th scope="col" class="py-2.5 px-3">Señal</th><th scope="col" class="py-2.5 px-3">Fuente</th><th scope="col" class="py-2.5 px-3 text-right">Ficha</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border-base">
-              @for (p of unitDetailProjects(); track p.cui) {
+              @for (item of unitAlertTop5(); track item.p.cui) {
                 <tr>
-                  <td class="py-2.5 px-3 font-semibold">{{ p.cui }}</td>
-                  <td class="py-2.5 px-3">{{ p.nombre || p.corto }}</td>
-                  <td class="py-2.5 px-3 text-ink-muted">{{ p.dep }}</td>
-                  <td class="py-2.5 px-3">{{ p.fis !== null ? p.fis + '%' : '—' }}</td>
+                  <td class="py-2.5 px-3 font-semibold">{{ item.p.cui }}</td>
+                  <td class="py-2.5 px-3">{{ item.p.nombre || item.p.corto }}</td>
+                  <td class="py-2.5 px-3 font-semibold text-gris-estructura">{{ item.senal }}</td>
+                  <td class="py-2.5 px-3 text-ink-muted">{{ item.fuente }}</td>
                   <td class="py-2.5 px-3 text-right">
-                    <button type="button" (click)="openProject(p.cui)" class="btn-primario btn-secundario btn-chico">Abrir</button>
+                    <button type="button" (click)="openProject(item.p.cui)" class="btn-primario btn-secundario btn-chico">Abrir</button>
                   </td>
                 </tr>
+              } @empty {
+                <tr><td colspan="5" class="py-5 text-center text-ink-muted">Sin proyectos en alerta temprana para esta unidad.</td></tr>
               }
             </tbody>
           </table>
@@ -739,7 +813,7 @@
                 <text x="6" y="18" font-size="9.5" fill="var(--color-ink-muted)">100%</text>
                 <text x="12" y="102" font-size="9.5" fill="var(--color-ink-muted)">50%</text>
                 <text x="18" y="185" font-size="9.5" fill="var(--color-ink-muted)">0%</text>
-                <text x="251" y="203" text-anchor="middle" font-size="10" fill="var(--color-ink-muted)">Avance financiero (% PIM)</text>
+                <text x="251" y="203" text-anchor="middle" font-size="10" fill="var(--color-ink-muted)">Avance financiero acumulado (% SSI-MEF)</text>
                 @for (pt of scatterChart().points; track pt.cui) {
                   <circle
                     tabindex="0"

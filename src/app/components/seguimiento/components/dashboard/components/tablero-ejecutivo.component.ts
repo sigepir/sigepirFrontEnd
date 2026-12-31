@@ -80,7 +80,7 @@ export class TableroEjecutivoComponent {
 
   readonly tabsC: ReadonlyArray<SubTabCard<'inicio' | 'desf' | 'reg' | 'terr'>> = [
     { key: 'inicio', icon: 'bell', title: 'Alerta temprana', subtitle: 'Cartera de la unidad' },
-    { key: 'desf', icon: 'alert-triangle', title: 'Desfase físico vs. fin.', subtitle: 'Desviaciones significativas' },
+    { key: 'desf', icon: 'alert-triangle', title: 'Desfase físico vs. financiero', subtitle: 'Desviaciones significativas' },
     { key: 'reg', icon: 'clipboard-check', title: 'Cumplimiento semanal', subtitle: 'Por especialista responsable' },
     { key: 'terr', icon: 'geo-alt', title: 'Territorio', subtitle: 'Distribución regional' },
   ];
@@ -166,16 +166,25 @@ export class TableroEjecutivoComponent {
     const corteMonth = Math.max(1, Number((this.auth.fechaCorte() || '').slice(5, 7)) || new Date().getMonth() + 1);
     const ritmoAnual = Math.min(pimTotal, (devTotal / corteMonth) * 12);
     const ritmoPct = pimTotal > 0 ? Math.round((ritmoAnual / pimTotal) * 1000) / 10 : 0;
+    const saldoParalizadas = paralizadas.reduce((acc, p) => acc + Math.max(0, (p.pim || 0) - (p.dev || 0)), 0);
+    const conDestrabe = Math.min(pimTotal, ritmoAnual + saldoParalizadas * 0.7);
+    const destrabePct = pimTotal > 0 ? Math.round((conDestrabe / pimTotal) * 1000) / 10 : 0;
+    const fichasTecnicas = projs.filter((p) => p.etapa === 'Ficha técnica').length;
+    const expedientesTecnicos = projs.filter((p) => p.etapa === 'Expediente técnico').length;
 
     return {
       total: projs.length,
       enEjecucion,
+      fichasTecnicas,
+      expedientesTecnicos,
       conPim,
       invFmt: formatMillions(invTotal),
       pimFmt: formatMillions(pimTotal),
       devFmt: formatMillions(devTotal),
       ritmoFmt: formatMillions(ritmoAnual),
       ritmoPct,
+      destrabeFmt: formatMillions(conDestrabe),
+      destrabePct,
       pctFin,
       paralizadas: paralizadas.length,
       reactivadas: reactivadas.length,
@@ -205,6 +214,23 @@ export class TableroEjecutivoComponent {
       .slice(0, 6);
   });
 
+  readonly topDepartments = computed(() =>
+    this.territorialRows().slice(0, 6).map((r) => r.dep)
+  );
+
+  readonly resumenCorteText = computed<string>(() => {
+    const m = this.metrics();
+    const uoLabel = this.store.uoFilter()
+      ? this.auth.formatAreaLabel(this.store.uoFilter())
+      : 'toda la cartera del PNSR';
+    return (
+      `Corte al ${this.corteFormatted()} (${uoLabel}): ${m.total} inversiones por ${m.invFmt} (${m.enEjecucion} en ejecución de obra). ` +
+      `Ejecución presupuestal ${this.anioFiscal()}: ${m.pctFin} % del PIM (${m.devFmt} de ${m.pimFmt}); proyección al ritmo del año: ${m.ritmoPct} % (${m.ritmoFmt}). ` +
+      `Obras paralizadas: ${m.paralizadas} (${m.destrabadas} destrabadas, ${m.reactivadas} reactivadas). ` +
+      `Compromisos ante el VMCS: ${m.vmcsCulm} culminados de ${m.vmcsCount}.`
+    );
+  });
+
   readonly attentionTop5 = computed(() => {
     const risks = this.store.riesgos();
     const params = this.store.parametros();
@@ -214,7 +240,11 @@ export class TableroEjecutivoComponent {
         const maxScore = pRisks.reduce((m, r) => Math.max(m, scoreRisk(r, params)), 0);
         const hasCrit = pRisks.some((r) => isCritRisk(r, params));
         const atraso = p.prog != null && p.fis != null ? Math.max(0, p.prog - p.fis) : 0;
-        return { p, maxScore, hasCrit, atraso, score: (hasCrit ? 100 : 0) + (p.par ? 60 : 0) + maxScore * 10 + atraso };
+        const motivos: string[] = [];
+        if (hasCrit) motivos.push('Riesgo crítico');
+        if (p.par) motivos.push('Obra paralizada');
+        if (atraso > 10) motivos.push(`Atraso físico de ${atraso.toFixed(0)} pts`);
+        return { p, maxScore, hasCrit, atraso, motivos, score: (hasCrit ? 100 : 0) + (p.par ? 60 : 0) + maxScore * 10 + atraso };
       })
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
@@ -287,28 +317,41 @@ export class TableroEjecutivoComponent {
   readonly dataQualityStats = computed(() => {
     const projs = this.scopedProjects();
     const total = Math.max(1, projs.length);
-    const items = [
-      { label: 'Sin coordenadas geográficas', count: projs.filter((p) => p.lat == null || p.lng == null).length },
-      { label: 'Sin avance físico registrado', count: projs.filter((p) => p.fis == null).length },
-      { label: 'Sin registrador asignado', count: projs.filter((p) => !p.asig).length },
-      { label: 'Sin hitos registrados', count: projs.filter((p) => !p.hitos?.length).length },
-      { label: 'Sin beneficiarios registrados', count: projs.filter((p) => !p.benef).length },
+    const items: Array<{ label: string; count: number; route: string; drill?: TableroDrillFilter }> = [
+      { label: 'Sin coordenadas geográficas', count: projs.filter((p) => p.lat == null || p.lng == null).length, route: '/seguimiento/cartera' },
+      { label: 'Sin avance físico registrado', count: projs.filter((p) => p.fis == null).length, route: '/seguimiento/cartera' },
+      { label: 'Sin registrador asignado', count: projs.filter((p) => !p.asig).length, route: '/seguimiento/equipo' },
+      { label: 'Sin hitos registrados', count: projs.filter((p) => !p.hitos?.length).length, route: '/seguimiento/cartera' },
+      { label: 'Sin beneficiarios registrados', count: projs.filter((p) => !p.benef).length, route: '/seguimiento/cartera' },
     ];
     return items.map((i) => ({ ...i, pct: Math.round((i.count / total) * 100) }));
   });
 
+  private getCumulativeFinancialPct(p: ProyectoSsp): number | null {
+    const devAc = p.ssp?.devengadoAcumulado ?? p.dev;
+    if (p.inv > 0 && devAc != null) {
+      return Math.min(100, Math.max(0, Math.round((devAc / p.inv) * 100)));
+    }
+    if (p.pim > 0) {
+      return Math.min(100, Math.max(0, Math.round((p.dev / p.pim) * 100)));
+    }
+    return null;
+  }
+
+  /** S-54: Desfase físico acumulado vs financiero acumulado sobre costo actualizado (SSI-MEF) */
   readonly desfaseRows = computed(() => {
     const uo = this.selectedUo();
     const thr = this.v25.dfPctThreshold();
     return this.v25
       .projectsEnriched()
-      .filter((p) => p.uo === uo && p.fis != null && p.pim > 0)
+      .filter((p) => p.uo === uo && p.fis != null)
       .map((p) => {
-        const finPct = Math.round((p.dev / p.pim) * 100);
+        const finPct = this.getCumulativeFinancialPct(p);
+        if (finPct === null) return null;
         const diff = Math.round((p.fis ?? 0) - finPct);
         return { p, fis: p.fis ?? 0, finPct, diff, absDiff: Math.abs(diff) };
       })
-      .filter((x) => x.absDiff >= thr)
+      .filter((x): x is NonNullable<typeof x> => x !== null && x.absDiff >= thr)
       .sort((a, b) => b.absDiff - a.absDiff)
       .slice(0, 12);
   });
@@ -400,9 +443,10 @@ export class TableroEjecutivoComponent {
 
     const points = this.v25
       .projectsEnriched()
-      .filter((p) => p.uo === uo && p.fis != null && p.pim > 0)
+      .filter((p) => p.uo === uo && p.fis != null)
       .map((p) => {
-        const finPct = Math.min(100, Math.max(0, Math.round((p.dev / p.pim) * 100)));
+        const finPct = this.getCumulativeFinancialPct(p);
+        if (finPct === null) return null;
         const fisPct = Math.min(100, Math.max(0, Math.round(p.fis ?? 0)));
         const diff = fisPct - finPct;
         const isAlert = Math.abs(diff) >= thr;
@@ -416,7 +460,8 @@ export class TableroEjecutivoComponent {
           cx: toX(finPct),
           cy: toY(fisPct),
         };
-      });
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
 
     // Banda de tolerancia ±thr alrededor de la diagonal Y = X
     const bandPoints = [
@@ -457,10 +502,89 @@ export class TableroEjecutivoComponent {
       .sort((a, b) => b.total - a.total);
   });
 
-  readonly unitDetailProjects = computed(() => {
+  /** S-51: 8 tarjetas resumen de la unidad seleccionada en Tablero C */
+  readonly unitMetricsC = computed(() => {
     const uo = this.selectedUo();
-    return this.v25.projectsEnriched().filter((p) => p.uo === uo).slice(0, 12);
+    const projs = this.v25.projectsEnriched().filter((p) => p.uo === uo);
+    const segs = this.store.seguimientos();
+    const risks = this.store.riesgos();
+    const params = this.store.parametros();
+    const cuiSet = new Set(projs.map((p) => p.cui));
+    const pim = projs.reduce((a, p) => a + (p.pim || 0), 0);
+    const dev = projs.reduce((a, p) => a + (p.dev || 0), 0);
+    const enEjec = projs.filter((p) => p.etapa === 'Ejecución de obra').length;
+    const par = projs.filter((p) => p.par).length;
+    const atrasadas = projs.filter((p) => p.fis != null && p.prog != null && p.prog - p.fis > 10).length;
+    const sinSeg = projs.filter((p) => !isSegOk(p, segs)).length;
+    const altosCrit = risks.filter((r) => isActiveRisk(r) && cuiSet.has(r.cui) && (isCritRisk(r, params) || nivelFromScore(scoreRisk(r, params), params) === 'ALTA')).length;
+    const vmcs = projs.filter((p) => Boolean(p.pri)).length;
+    return [
+      { label: 'Inversiones', value: String(projs.length), sub: `${enEjec} en ejecución`, cls: 'text-gris-estructura' },
+      { label: 'Avance financiero', value: `${pim > 0 ? Math.round((dev / pim) * 100) : 0} %`, sub: `${formatMillions(dev)} de ${formatMillions(pim)}`, cls: 'text-azul-institucional' },
+      { label: 'Paralizadas', value: String(par), sub: 'Requieren destrabe', cls: par > 0 ? 'text-rojo-nacional' : 'text-risk-low-text' },
+      { label: 'Atrasadas (>10 pts)', value: String(atrasadas), sub: 'Brecha físico vs prog.', cls: atrasadas > 0 ? 'text-risk-mid-text' : 'text-risk-low-text' },
+      { label: 'Riesgos alto/crítico', value: String(altosCrit), sub: 'Activos en la unidad', cls: altosCrit > 0 ? 'text-rojo-nacional' : 'text-risk-low-text' },
+      { label: 'Sin registro semanal', value: String(sinSeg), sub: `de ${projs.length} proyectos`, cls: sinSeg > 0 ? 'text-risk-mid-text' : 'text-risk-low-text' },
+      { label: 'Compromisos VMCS', value: String(vmcs), sub: 'Cartera priorizada', cls: 'text-gris-estructura' },
+      { label: 'Desfase ≥ umbral', value: String(this.desfaseRows().length), sub: `Umbral ${this.v25.dfPctThreshold()} pts`, cls: 'text-gris-estructura' },
+    ];
   });
+
+  /** S-52: Top 5 proyectos de alerta temprana con señal y fuente */
+  readonly unitAlertTop5 = computed(() => {
+    const uo = this.selectedUo();
+    const segs = this.store.seguimientos();
+    const risks = this.store.riesgos();
+    const params = this.store.parametros();
+    return this.v25
+      .projectsEnriched()
+      .filter((p) => p.uo === uo)
+      .map((p) => {
+        const pRisks = risks.filter((r) => r.cui === p.cui && isActiveRisk(r));
+        const hasCrit = pRisks.some((r) => isCritRisk(r, params));
+        const atraso = p.prog != null && p.fis != null ? Math.max(0, p.prog - p.fis) : 0;
+        const sinSeg = !isSegOk(p, segs);
+        let senal = 'En seguimiento regular';
+        let fuente = 'SSP';
+        let peso = 0;
+        if (hasCrit) { senal = 'Riesgo crítico activo'; fuente = 'SIGEPIR'; peso = 100; }
+        else if (p.par) { senal = 'Obra paralizada'; fuente = 'SSP / Destrabe'; peso = 80; }
+        else if (atraso > 10) { senal = `Atraso físico (-${atraso.toFixed(0)} pts)`; fuente = 'SSP'; peso = 50 + atraso; }
+        else if (sinSeg) { senal = 'Sin registro semanal'; fuente = 'SIGEPIR'; peso = 20; }
+        return { p, senal, fuente, peso };
+      })
+      .filter((x) => x.peso > 0)
+      .sort((a, b) => b.peso - a.peso)
+      .slice(0, 5);
+  });
+
+  copyResumenCorte(): void {
+    const text = this.resumenCorteText();
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => this.layout.showToast('Resumen del corte copiado', 'success'))
+        .catch(() => this.fallbackCopyText(text));
+      return;
+    }
+    this.fallbackCopyText(text);
+  }
+
+  private fallbackCopyText(text: string): void {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      this.layout.showToast('Resumen del corte copiado', 'success');
+    } catch {
+      this.layout.showToast('No se pudo copiar el resumen', 'warning');
+    }
+  }
 
   setUoScope(uo: '' | UnidadOperativa): void {
     if (this.auth.isJefe()) return;
